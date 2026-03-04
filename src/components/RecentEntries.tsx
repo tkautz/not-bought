@@ -14,7 +14,7 @@ export default function RecentEntries({ entries, onDelete }: Props) {
 
   if (recent.length === 0) {
     return (
-      <Card className="border-border/60">
+      <Card className="border-border/50 card-elevated">
         <CardContent className="pt-6 pb-6 text-center text-muted-foreground text-sm">
           No savings logged yet. Resist a purchase and track it above! 🎯
         </CardContent>
@@ -31,7 +31,7 @@ export default function RecentEntries({ entries, onDelete }: Props) {
         {recent.map((entry) => (
           <div
             key={entry.id}
-            className="flex items-center justify-between py-2 border-b border-border/40 last:border-0"
+            className="flex items-center justify-between py-2.5 border-b border-border/30 last:border-0 transition-colors hover:bg-muted/30 -mx-1 px-1 rounded-md"
           >
             <div className="flex-1 min-w-0">
               <div className="flex items-baseline gap-2">

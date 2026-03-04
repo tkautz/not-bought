@@ -46,7 +46,7 @@ export default function ProjectionChart({ entries }: Props) {
   const filteredData = data.filter((_, i) => i % step === 0 || i === data.length - 1);
 
   return (
-    <Card className="border-border/60">
+    <Card className="border-border/50 card-elevated">
       <CardHeader className="pb-2 px-4 pt-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">

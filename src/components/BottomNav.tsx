@@ -12,7 +12,7 @@ export default function BottomNav() {
   const navigate = useNavigate();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-sm border-t border-border">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/80 backdrop-blur-md border-t border-border/50">
       <div className="max-w-md mx-auto flex items-center justify-around h-14">
         {tabs.map(({ path, label, icon: Icon }) => {
           const active = location.pathname === path;
@@ -21,9 +21,9 @@ export default function BottomNav() {
               key={path}
               onClick={() => navigate(path)}
               className={cn(
-                'flex flex-col items-center justify-center gap-0.5 px-4 py-1.5 rounded-lg transition-colors',
+                'flex flex-col items-center justify-center gap-0.5 px-4 py-1.5 rounded-lg transition-all duration-200',
                 active
-                  ? 'text-primary'
+                  ? 'text-primary bg-primary/10'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >

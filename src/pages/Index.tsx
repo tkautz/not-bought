@@ -39,10 +39,10 @@ const Index = () => {
           <RobotPiggyIcon className="shrink-0" />
           <div>
             <h1 className="text-3xl font-bold text-foreground tracking-tight leading-none">
-              <span className="text-accent">Bot</span>Bought
+              Not<span className="text-accent">B</span><span className="text-accent">o</span>ugh<span className="text-accent">t</span>
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
-              The stuff you didn't buy — tracked by your tiny robot.
+              Track what you didn't buy. Watch your savings grow.
             </p>
           </div>
         </header>
