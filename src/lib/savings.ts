@@ -128,6 +128,30 @@ export function projectionTimeSeries(
   return points;
 }
 
+export interface LumpSumResult {
+  principal: number;
+  projections: Array<{
+    years: number;
+    futureValue: number;
+    gain: number;
+  }>;
+}
+
+export function lumpSumGrowth(
+  entries: SavingsEntry[],
+  annualReturn: number = 0.07,
+  years: number[] = [1, 5, 10]
+): LumpSumResult {
+  const principal = totalSaved(entries);
+  return {
+    principal,
+    projections: years.map((y) => {
+      const futureValue = principal * Math.pow(1 + annualReturn, y);
+      return { years: y, futureValue, gain: futureValue - principal };
+    }),
+  };
+}
+
 export function milestoneMessage(total: number): string | null {
   const milestones = [10, 50, 100, 250, 500, 1000, 2500, 5000, 10000];
   const reached = milestones.filter((m) => total >= m);

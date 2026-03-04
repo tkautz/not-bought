@@ -9,6 +9,17 @@ interface Props {
   onDelete: (id: string) => void;
 }
 
+const categoryColors: Record<string, string> = {
+  'Food & Drinks': 'bg-orange-400',
+  'Shopping': 'bg-pink-400',
+  'Entertainment': 'bg-purple-400',
+  'Tech': 'bg-blue-400',
+  'Clothing': 'bg-rose-400',
+  'Travel': 'bg-teal-400',
+  'Subscriptions': 'bg-indigo-400',
+  'Other': 'bg-gray-400',
+};
+
 export default function RecentEntries({ entries, onDelete }: Props) {
   const recent = entries.slice(0, 10);
 
@@ -16,14 +27,14 @@ export default function RecentEntries({ entries, onDelete }: Props) {
     return (
       <Card className="border-border/50 card-elevated">
         <CardContent className="pt-6 pb-6 text-center text-muted-foreground text-sm">
-          No savings logged yet. Resist a purchase and track it above! 🎯
+          Nothing logged yet — resist a temptation and track it above!
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card className="border-border/60">
+    <Card className="border-border/60 card-elevated">
       <CardHeader className="pb-2 px-4 pt-4">
         <CardTitle className="text-base font-semibold">Recent Saves</CardTitle>
       </CardHeader>
@@ -33,20 +44,25 @@ export default function RecentEntries({ entries, onDelete }: Props) {
             key={entry.id}
             className="flex items-center justify-between py-2.5 border-b border-border/30 last:border-0 transition-colors hover:bg-muted/30 -mx-1 px-1 rounded-md"
           >
-            <div className="flex-1 min-w-0">
-              <div className="flex items-baseline gap-2">
-                <span className="font-semibold text-foreground">
-                  ${entry.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                </span>
-                {entry.category && (
-                  <span className="text-xs bg-secondary text-secondary-foreground px-1.5 py-0.5 rounded-md">
-                    {entry.category}
+            <div className="flex items-center gap-2.5 flex-1 min-w-0">
+              {entry.category && (
+                <div className={`w-2 h-2 rounded-full shrink-0 ${categoryColors[entry.category] || 'bg-gray-400'}`} />
+              )}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-baseline gap-2">
+                  <span className="font-semibold text-foreground">
+                    ${entry.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </span>
+                  {entry.category && (
+                    <span className="text-xs bg-secondary text-secondary-foreground px-1.5 py-0.5 rounded-md">
+                      {entry.category}
+                    </span>
+                  )}
+                </div>
+                {entry.note && (
+                  <p className="text-xs text-muted-foreground truncate mt-0.5">{entry.note}</p>
                 )}
               </div>
-              {entry.note && (
-                <p className="text-xs text-muted-foreground truncate mt-0.5">{entry.note}</p>
-              )}
             </div>
             <div className="flex items-center gap-2 ml-2">
               <span className="text-xs text-muted-foreground whitespace-nowrap">

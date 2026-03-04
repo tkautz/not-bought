@@ -28,10 +28,12 @@ export default function ProjectionCard({ entries }: Props) {
   const returnPct = Math.round(settings.annualReturnRate * 100);
 
   return (
-    <Card className="border-border/50 bg-gradient-to-br from-secondary/30 to-secondary/60">
+    <Card className="border-border/50 bg-gradient-to-br from-secondary/30 via-transparent to-accent/5 card-elevated">
       <CardHeader className="pb-2 px-4 pt-4">
         <div className="flex items-center gap-2">
-          <Rocket className="h-4 w-4 text-accent" />
+          <div className="flex items-center justify-center h-6 w-6 rounded-lg bg-accent/15">
+            <Rocket className="h-3.5 w-3.5 text-accent" />
+          </div>
           <CardTitle className="text-base font-semibold">If You Keep Going...</CardTitle>
         </div>
       </CardHeader>
@@ -41,10 +43,10 @@ export default function ProjectionCard({ entries }: Props) {
         </p>
         <div className="grid grid-cols-3 gap-3">
           {p.projections.map((proj) => (
-            <div key={proj.years}>
-              <p className="text-xs text-muted-foreground">{proj.years} Year{proj.years !== 1 ? 's' : ''}</p>
-              <p className="font-bold text-foreground">{fmt(proj.withoutReturn)}</p>
-              <p className="text-xs text-primary">+{fmt(proj.withReturn - proj.withoutReturn)} invested</p>
+            <div key={proj.years} className="bg-card/60 rounded-lg p-2.5">
+              <p className="text-xs text-muted-foreground font-medium">{proj.years} Year{proj.years !== 1 ? 's' : ''}</p>
+              <p className="font-bold text-foreground text-lg tracking-tight">{fmt(proj.withoutReturn)}</p>
+              <p className="text-xs text-primary font-medium">+{fmt(proj.withReturn - proj.withoutReturn)} invested</p>
               <p className="text-[10px] text-muted-foreground mt-0.5">
                 {fmt(proj.inflationAdjusted)} real
               </p>
