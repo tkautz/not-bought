@@ -22,6 +22,7 @@ export default function SavingsChart({ entries }: Props) {
     <Card className="border-border/50 card-elevated">
       <CardHeader className="pb-2 px-4 pt-4">
         <CardTitle className="text-base font-semibold">Last 14 Days</CardTitle>
+        <p className="text-xs text-muted-foreground">Your daily wins</p>
       </CardHeader>
       <CardContent className="px-2 pb-3">
         <ChartContainer config={chartConfig} className="h-[180px] w-full">

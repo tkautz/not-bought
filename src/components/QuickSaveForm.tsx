@@ -3,12 +3,13 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Coins } from 'lucide-react';
 import { CATEGORIES, SavingsEntry } from '@/lib/types';
 import { getUniqueNotes } from '@/lib/storage';
 import RobotPiggyIcon from '@/components/RobotPiggyIcon';
 
 interface Props {
-  onSave: (entry: SavingsEntry) => void;
+  onSave: (entry: SavingsEntry, buttonRect?: DOMRect) => void;
 }
 
 export default function QuickSaveForm({ onSave }: Props) {
@@ -19,6 +20,7 @@ export default function QuickSaveForm({ onSave }: Props) {
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const noteInputRef = useRef<HTMLInputElement>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
+  const saveButtonRef = useRef<HTMLButtonElement>(null);
 
   const previousNotes = useMemo(() => getUniqueNotes(), []);
 
@@ -74,13 +76,14 @@ export default function QuickSaveForm({ onSave }: Props) {
   const handleSave = () => {
     const parsed = parseFloat(amount);
     if (!parsed || parsed <= 0) return;
+    const buttonRect = saveButtonRef.current?.getBoundingClientRect();
     onSave({
       id: crypto.randomUUID(),
       amount: parsed,
       note: note.trim() || undefined,
       category: category || undefined,
       createdAt: new Date().toISOString(),
-    });
+    }, buttonRect);
     setAmount('');
     setNote('');
     setCategory('');
@@ -162,10 +165,12 @@ export default function QuickSaveForm({ onSave }: Props) {
           </SelectContent>
         </Select>
         <Button
+          ref={saveButtonRef}
           onClick={handleSave}
           disabled={!amount || parseFloat(amount) <= 0}
-          className="w-full h-12 text-base font-semibold gradient-primary hover:opacity-90"
+          className={`w-full h-12 text-base font-semibold gradient-primary hover:opacity-90 ${amount && parseFloat(amount) > 0 ? 'animate-gentle-pulse' : ''}`}
         >
+          <Coins className="h-4 w-4 mr-2" />
           Save it!
         </Button>
       </CardContent>
