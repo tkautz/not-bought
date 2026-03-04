@@ -47,7 +47,7 @@ export default function Settings() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `botbought-data-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `notbought-data-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     toast.success('Data exported');
@@ -80,7 +80,7 @@ export default function Settings() {
         </header>
 
         {/* Investment Assumptions */}
-        <Card className="border-border/60">
+        <Card className="border-border/50 card-elevated">
           <CardHeader className="pb-2 px-4 pt-4">
             <div className="flex items-center gap-2">
               <TrendingUp className="h-4 w-4 text-primary" />
@@ -129,7 +129,7 @@ export default function Settings() {
         </Card>
 
         {/* Projection Periods */}
-        <Card className="border-border/60">
+        <Card className="border-border/50 card-elevated">
           <CardHeader className="pb-2 px-4 pt-4">
             <div className="flex items-center gap-2">
               <Target className="h-4 w-4 text-accent" />
@@ -159,7 +159,7 @@ export default function Settings() {
         </Card>
 
         {/* Appearance */}
-        <Card className="border-border/60">
+        <Card className="border-border/50 card-elevated">
           <CardHeader className="pb-2 px-4 pt-4">
             <div className="flex items-center gap-2">
               <Moon className="h-4 w-4 text-muted-foreground" />
@@ -178,7 +178,7 @@ export default function Settings() {
         </Card>
 
         {/* Data Management */}
-        <Card className="border-border/60">
+        <Card className="border-border/50 card-elevated">
           <CardHeader className="pb-2 px-4 pt-4">
             <div className="flex items-center gap-2">
               <Download className="h-4 w-4 text-muted-foreground" />

@@ -19,7 +19,7 @@ export default function SavingsChart({ entries }: Props) {
   const data = dailyTotals(entries, 14);
 
   return (
-    <Card className="border-border/60">
+    <Card className="border-border/50 card-elevated">
       <CardHeader className="pb-2 px-4 pt-4">
         <CardTitle className="text-base font-semibold">Last 14 Days</CardTitle>
       </CardHeader>
@@ -39,7 +39,7 @@ export default function SavingsChart({ entries }: Props) {
             <Bar
               dataKey="amount"
               fill="hsl(var(--primary))"
-              radius={[4, 4, 0, 0]}
+              radius={[6, 6, 0, 0]}
             />
           </BarChart>
         </ChartContainer>

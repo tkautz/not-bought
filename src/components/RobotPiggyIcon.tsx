@@ -20,7 +20,7 @@ export default function RobotPiggyIcon({ className, size = 'md' }: RobotPiggyIco
   return (
     <div
       className={cn(
-        'relative flex items-center justify-center border border-border bg-card shadow-sm',
+        'relative flex items-center justify-center border border-border/60 bg-gradient-to-br from-card to-secondary/50 shadow-sm',
         sizeClasses[size],
         className,
       )}

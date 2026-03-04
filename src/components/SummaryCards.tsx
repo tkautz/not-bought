@@ -23,13 +23,15 @@ export default function SummaryCards({ entries }: Props) {
   return (
     <div className="grid grid-cols-2 gap-3">
       {cards.map(({ label, icon: Icon, fn, span }) => (
-        <Card key={label} className={`border-border/60 ${span ? 'col-span-2' : ''}`}>
+        <Card key={label} className={`border-border/50 card-elevated ${span ? 'col-span-2' : ''}`}>
           <CardContent className="pt-4 pb-3 px-4">
-            <div className="flex items-center gap-1.5 text-muted-foreground mb-1">
-              <Icon className="h-3.5 w-3.5" />
-              <span className="text-xs font-medium">{label}</span>
+            <div className="flex items-center gap-1.5 text-muted-foreground mb-1.5">
+              <div className="flex items-center justify-center h-5 w-5 rounded-md bg-primary/10">
+                <Icon className="h-3 w-3 text-primary" />
+              </div>
+              <span className="text-xs font-medium tracking-wide uppercase">{label}</span>
             </div>
-            <p className="text-xl font-bold text-foreground">{fn(entries)}</p>
+            <p className="text-2xl font-bold text-foreground tracking-tight">{fn(entries)}</p>
           </CardContent>
         </Card>
       ))}

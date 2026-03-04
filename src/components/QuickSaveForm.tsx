@@ -87,7 +87,7 @@ export default function QuickSaveForm({ onSave }: Props) {
   };
 
   return (
-    <Card className="savings-glow border-primary/20">
+    <Card className="savings-glow card-elevated border-primary/15">
       <CardContent className="pt-6 space-y-3">
         <div className="mb-1 flex items-center gap-3">
           <RobotPiggyIcon className="h-11 w-11 rounded-2xl" size="sm" />
@@ -164,7 +164,7 @@ export default function QuickSaveForm({ onSave }: Props) {
         <Button
           onClick={handleSave}
           disabled={!amount || parseFloat(amount) <= 0}
-          className="w-full h-12 text-base font-semibold"
+          className="w-full h-12 text-base font-semibold gradient-primary hover:opacity-90"
         >
           Save it!
         </Button>

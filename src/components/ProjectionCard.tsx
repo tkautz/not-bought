@@ -28,7 +28,7 @@ export default function ProjectionCard({ entries }: Props) {
   const returnPct = Math.round(settings.annualReturnRate * 100);
 
   return (
-    <Card className="border-border/60 bg-secondary/40">
+    <Card className="border-border/50 bg-gradient-to-br from-secondary/30 to-secondary/60">
       <CardHeader className="pb-2 px-4 pt-4">
         <div className="flex items-center gap-2">
           <Rocket className="h-4 w-4 text-accent" />
