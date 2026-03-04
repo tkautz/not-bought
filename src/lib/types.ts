@@ -7,8 +7,6 @@ export interface SavingsEntry {
   imageUrl?: string;
   productUrl?: string;
   productName?: string;
-  camelCamelCamelUrl?: string;
-  priceHistoryChartUrl?: string;
 }
 
 export const CATEGORIES = [

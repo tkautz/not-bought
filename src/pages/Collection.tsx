@@ -100,17 +100,6 @@ export default function Collection() {
                       <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
                     </a>
                   )}
-                  {entry.camelCamelCamelUrl && (
-                    <a
-                      href={entry.camelCamelCamelUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="absolute top-2 left-2 h-7 px-1.5 rounded-full bg-card/80 backdrop-blur-sm flex items-center justify-center hover:bg-card transition-colors border border-border/50"
-                      title="View price history"
-                    >
-                      <span className="text-[10px] text-muted-foreground font-medium">CCC</span>
-                    </a>
-                  )}
                 </div>
                 <CardContent className="p-3 space-y-1">
                   <p className="text-sm font-medium text-foreground line-clamp-2 leading-tight">

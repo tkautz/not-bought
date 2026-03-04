@@ -3,7 +3,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Coins, Link, Loader2, X, ExternalLink } from 'lucide-react';
+import { Coins, Link, Loader2, X } from 'lucide-react';
 import { CATEGORIES, SavingsEntry } from '@/lib/types';
 import { getUniqueNotes } from '@/lib/storage';
 import { isProductUrl, isAmazonUrl, extractAsin, getAsinImageUrl, fetchProductInfo } from '@/lib/product';
@@ -21,8 +21,6 @@ export default function QuickSaveForm({ onSave }: Props) {
   const [productUrl, setProductUrl] = useState('');
   const [fetching, setFetching] = useState(false);
   const [productImage, setProductImage] = useState<string | null>(null);
-  const [camelUrl, setCamelUrl] = useState<string | null>(null);
-  const [priceChartUrl, setPriceChartUrl] = useState<string | null>(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const noteInputRef = useRef<HTMLInputElement>(null);
@@ -107,8 +105,6 @@ export default function QuickSaveForm({ onSave }: Props) {
           setNote(product.name);
         }
         if (product.imageUrl) setProductImage(product.imageUrl);
-        if (product.camelCamelCamelUrl) setCamelUrl(product.camelCamelCamelUrl);
-        if (product.priceHistoryChartUrl) setPriceChartUrl(product.priceHistoryChartUrl);
         if (!category) setCategory('Shopping');
 
         if ((product.name === 'Amazon Product' || product.name === 'Product') && !product.price) {
@@ -129,8 +125,6 @@ export default function QuickSaveForm({ onSave }: Props) {
   const clearProduct = () => {
     setProductUrl('');
     setProductImage(null);
-    setCamelUrl(null);
-    setPriceChartUrl(null);
   };
 
   const handleSave = () => {
@@ -146,16 +140,12 @@ export default function QuickSaveForm({ onSave }: Props) {
       imageUrl: productImage || undefined,
       productUrl: productUrl.trim() || undefined,
       productName: productUrl.trim() ? (note.trim() || undefined) : undefined,
-      camelCamelCamelUrl: camelUrl || undefined,
-      priceHistoryChartUrl: priceChartUrl || undefined,
     }, buttonRect);
     setAmount('');
     setNote('');
     setCategory('');
     setProductUrl('');
     setProductImage(null);
-    setCamelUrl(null);
-    setPriceChartUrl(null);
   };
 
   return (
@@ -195,35 +185,6 @@ export default function QuickSaveForm({ onSave }: Props) {
           <div className="flex items-center gap-3 p-2 bg-muted/30 rounded-lg">
             <img src={productImage} alt="" className="w-12 h-12 object-contain rounded" />
             <span className="text-xs text-muted-foreground truncate flex-1">Product image captured</span>
-          </div>
-        )}
-        {priceChartUrl && (
-          <div className="space-y-1.5">
-            <div className="rounded-lg overflow-hidden border border-border/50 bg-white">
-              <img
-                src={priceChartUrl}
-                alt="Price history"
-                className="w-full h-auto"
-                loading="lazy"
-                referrerPolicy="no-referrer"
-              />
-            </div>
-            <div className="flex items-center justify-between px-1">
-              <span className="text-[10px] text-muted-foreground">
-                Price history via CamelCamelCamel
-              </span>
-              {camelUrl && (
-                <a
-                  href={camelUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[10px] text-primary hover:underline flex items-center gap-1"
-                >
-                  View full history
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              )}
-            </div>
           </div>
         )}
         <div className="relative">
