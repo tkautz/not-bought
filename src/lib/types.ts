@@ -13,7 +13,22 @@ export const CATEGORIES = [
   'Tech',
   'Clothing',
   'Travel',
+  'Subscriptions',
   'Other',
 ] as const;
 
 export type Category = (typeof CATEGORIES)[number];
+
+export interface AppSettings {
+  annualReturnRate: number;
+  inflationRate: number;
+  currency: string;
+  projectionYears: [number, number, number];
+}
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  annualReturnRate: 0.07,
+  inflationRate: 0.03,
+  currency: 'USD',
+  projectionYears: [1, 5, 10],
+};

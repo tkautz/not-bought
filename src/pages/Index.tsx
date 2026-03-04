@@ -7,6 +7,7 @@ import SummaryCards from '@/components/SummaryCards';
 import SavingsChart from '@/components/SavingsChart';
 import RecentEntries from '@/components/RecentEntries';
 import ProjectionCard from '@/components/ProjectionCard';
+import ProjectionChart from '@/components/ProjectionChart';
 import RobotPiggyIcon from '@/components/RobotPiggyIcon';
 import { toast } from 'sonner';
 
@@ -21,7 +22,7 @@ const Index = () => {
     if (milestone) {
       toast.success(milestone);
     } else {
-      toast.success('Saved! You resisted the urge 💪');
+      toast.success('Saved! You resisted the urge.');
     }
   }, []);
 
@@ -38,10 +39,10 @@ const Index = () => {
           <RobotPiggyIcon className="shrink-0" />
           <div>
             <h1 className="text-3xl font-bold text-foreground tracking-tight leading-none">
-              Not<span className="text-primary">B</span><span className="text-accent">o</span>ugh<span className="text-primary">t</span>
+              <span className="text-accent">Bot</span>Bought
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Save money like a tiny robot with self-control
+              The stuff you didn't buy — tracked by your tiny robot.
             </p>
           </div>
         </header>
@@ -50,6 +51,7 @@ const Index = () => {
         <SummaryCards entries={entries} />
         <SavingsChart entries={entries} />
         <ProjectionCard entries={entries} />
+        <ProjectionChart entries={entries} />
         <RecentEntries entries={entries} onDelete={handleDelete} />
       </div>
     </div>
@@ -57,4 +59,3 @@ const Index = () => {
 };
 
 export default Index;
-

@@ -1,5 +1,5 @@
 import { SavingsEntry } from './types';
-import { isAfter, subDays, startOfDay, differenceInCalendarDays, format } from 'date-fns';
+import { isAfter, subDays, startOfDay, format } from 'date-fns';
 
 export function totalSaved(entries: SavingsEntry[]): number {
   return entries.reduce((sum, e) => sum + e.amount, 0);
@@ -12,6 +12,13 @@ export function savedSince(entries: SavingsEntry[], days: number): number {
     .reduce((sum, e) => sum + e.amount, 0);
 }
 
+export function savedToday(entries: SavingsEntry[]): number {
+  const todayStart = startOfDay(new Date());
+  return entries
+    .filter((e) => isAfter(new Date(e.createdAt), todayStart) || new Date(e.createdAt).getTime() === todayStart.getTime())
+    .reduce((sum, e) => sum + e.amount, 0);
+}
+
 export function currentStreak(entries: SavingsEntry[]): number {
   if (entries.length === 0) return 0;
   const today = startOfDay(new Date());
@@ -20,7 +27,6 @@ export function currentStreak(entries: SavingsEntry[]): number {
   );
   let streak = 0;
   let day = today;
-  // Allow today or yesterday as starting point
   if (!uniqueDays.has(day.toISOString())) {
     day = subDays(day, 1);
     if (!uniqueDays.has(day.toISOString())) return 0;
@@ -48,27 +54,78 @@ export function dailyTotals(entries: SavingsEntry[], days: number = 30) {
   return result;
 }
 
+export interface ProjectionResult {
+  monthlyRate: number;
+  projections: Array<{
+    years: number;
+    withReturn: number;
+    withoutReturn: number;
+    inflationAdjusted: number;
+  }>;
+}
+
 export function projection(
   entries: SavingsEntry[],
-  annualReturn: number = 0.05
-) {
+  annualReturn: number = 0.07,
+  inflationRate: number = 0.03,
+  years: number[] = [1, 5, 10]
+): ProjectionResult {
   const last30 = savedSince(entries, 30);
-  const monthlyRate = last30; // monthly saving rate based on last 30 days
+  const monthlyRate = last30;
   const r = annualReturn / 12;
 
   const project = (months: number) => {
     if (r === 0) return monthlyRate * months;
-    // Future value of annuity
     return monthlyRate * ((Math.pow(1 + r, months) - 1) / r);
   };
 
   return {
     monthlyRate,
-    oneYear: project(12),
-    fiveYear: project(60),
-    oneYearNoReturn: monthlyRate * 12,
-    fiveYearNoReturn: monthlyRate * 60,
+    projections: years.map((y) => {
+      const months = y * 12;
+      const withReturn = project(months);
+      const withoutReturn = monthlyRate * months;
+      const inflationAdjusted = withReturn / Math.pow(1 + inflationRate, y);
+      return { years: y, withReturn, withoutReturn, inflationAdjusted };
+    }),
   };
+}
+
+export interface TimeSeriesPoint {
+  month: number;
+  label: string;
+  saved: number;
+  invested: number;
+}
+
+export function projectionTimeSeries(
+  monthlyRate: number,
+  annualReturn: number,
+  totalMonths: number
+): TimeSeriesPoint[] {
+  const r = annualReturn / 12;
+  const points: TimeSeriesPoint[] = [];
+
+  for (let m = 0; m <= totalMonths; m++) {
+    const saved = monthlyRate * m;
+    let invested: number;
+    if (r === 0) {
+      invested = saved;
+    } else {
+      invested = monthlyRate * ((Math.pow(1 + r, m) - 1) / r);
+    }
+
+    let label: string;
+    if (m % 12 === 0) {
+      label = m === 0 ? 'Now' : `${m / 12}y`;
+    } else {
+      label = `${m}m`;
+    }
+
+    points.push({ month: m, label, saved, invested });
+  }
+
+  return points;
 }
 
 export function milestoneMessage(total: number): string | null {
@@ -76,5 +133,5 @@ export function milestoneMessage(total: number): string | null {
   const reached = milestones.filter((m) => total >= m);
   if (reached.length === 0) return null;
   const latest = reached[reached.length - 1];
-  return `🎉 You've saved over $${latest.toLocaleString()}!`;
+  return `You've saved over $${latest.toLocaleString()}!`;
 }

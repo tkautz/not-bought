@@ -1,5 +1,6 @@
 import { SavingsEntry } from '@/lib/types';
 import { projection } from '@/lib/savings';
+import { getSettings } from '@/lib/storage';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Rocket } from 'lucide-react';
 
@@ -12,37 +13,47 @@ function fmt(n: number) {
 }
 
 export default function ProjectionCard({ entries }: Props) {
-  const p = projection(entries);
+  const settings = getSettings();
+  const p = projection(
+    entries,
+    settings.annualReturnRate,
+    settings.inflationRate,
+    settings.projectionYears
+  );
 
   if (p.monthlyRate === 0) {
     return null;
   }
+
+  const returnPct = Math.round(settings.annualReturnRate * 100);
 
   return (
     <Card className="border-border/60 bg-secondary/40">
       <CardHeader className="pb-2 px-4 pt-4">
         <div className="flex items-center gap-2">
           <Rocket className="h-4 w-4 text-accent" />
-          <CardTitle className="text-base font-semibold">If You Keep Going…</CardTitle>
+          <CardTitle className="text-base font-semibold">If You Keep Going...</CardTitle>
         </div>
       </CardHeader>
       <CardContent className="px-4 pb-4 space-y-3">
         <p className="text-sm text-muted-foreground">
           At your current pace of <strong className="text-foreground">{fmt(p.monthlyRate)}/mo</strong>:
         </p>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <p className="text-xs text-muted-foreground">1 Year</p>
-            <p className="font-bold text-foreground">{fmt(p.oneYearNoReturn)}</p>
-            <p className="text-xs text-primary">+{fmt(p.oneYear - p.oneYearNoReturn)} invested</p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">5 Years</p>
-            <p className="font-bold text-foreground">{fmt(p.fiveYearNoReturn)}</p>
-            <p className="text-xs text-primary">+{fmt(p.fiveYear - p.fiveYearNoReturn)} invested</p>
-          </div>
+        <div className="grid grid-cols-3 gap-3">
+          {p.projections.map((proj) => (
+            <div key={proj.years}>
+              <p className="text-xs text-muted-foreground">{proj.years} Year{proj.years !== 1 ? 's' : ''}</p>
+              <p className="font-bold text-foreground">{fmt(proj.withoutReturn)}</p>
+              <p className="text-xs text-primary">+{fmt(proj.withReturn - proj.withoutReturn)} invested</p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">
+                {fmt(proj.inflationAdjusted)} real
+              </p>
+            </div>
+          ))}
         </div>
-        <p className="text-[10px] text-muted-foreground">Based on 5% annual return, compounded monthly</p>
+        <p className="text-[10px] text-muted-foreground">
+          Based on {returnPct}% annual return, {Math.round(settings.inflationRate * 100)}% inflation, compounded monthly
+        </p>
       </CardContent>
     </Card>
   );
