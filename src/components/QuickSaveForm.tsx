@@ -99,6 +99,7 @@ export default function QuickSaveForm({ onSave }: Props) {
     try {
       const product = await fetchProductInfo(pastedText);
       if (product) {
+        if (product.sourceUrl) setProductUrl(product.sourceUrl);
         if (product.price) setAmount(String(product.price));
         if (product.name && product.name !== 'Product' && product.name !== 'Amazon Product') {
           setNote(product.name);
