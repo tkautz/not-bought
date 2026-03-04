@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Coins, Link, Loader2, X } from 'lucide-react';
 import { CATEGORIES, SavingsEntry } from '@/lib/types';
 import { getUniqueNotes } from '@/lib/storage';
-import { isAmazonUrl, fetchAmazonProduct } from '@/lib/amazon';
+import { isProductUrl, isAmazonUrl, extractAsin, getAsinImageUrl, fetchProductInfo } from '@/lib/product';
 import { toast } from 'sonner';
 import RobotPiggyIcon from '@/components/RobotPiggyIcon';
 
@@ -18,7 +18,7 @@ export default function QuickSaveForm({ onSave }: Props) {
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [category, setCategory] = useState('');
-  const [amazonUrl, setAmazonUrl] = useState('');
+  const [productUrl, setProductUrl] = useState('');
   const [fetching, setFetching] = useState(false);
   const [productImage, setProductImage] = useState<string | null>(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -78,25 +78,35 @@ export default function QuickSaveForm({ onSave }: Props) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleAmazonUrlPaste = async (e: React.ClipboardEvent<HTMLInputElement>) => {
+  const handleUrlPaste = async (e: React.ClipboardEvent<HTMLInputElement>) => {
     const pastedText = e.clipboardData.getData('text').trim();
     if (!pastedText) return;
 
     e.preventDefault();
-    setAmazonUrl(pastedText);
+    setProductUrl(pastedText);
 
-    if (!isAmazonUrl(pastedText)) return;
+    if (!isProductUrl(pastedText)) return;
+
+    // Amazon fast image: show immediately before any fetch
+    if (isAmazonUrl(pastedText)) {
+      const asin = extractAsin(pastedText);
+      if (asin) {
+        setProductImage(getAsinImageUrl(asin));
+      }
+    }
 
     setFetching(true);
     try {
-      const product = await fetchAmazonProduct(pastedText);
+      const product = await fetchProductInfo(pastedText);
       if (product) {
         if (product.price) setAmount(String(product.price));
-        if (product.name && product.name !== 'Amazon Product') setNote(product.name);
+        if (product.name && product.name !== 'Product' && product.name !== 'Amazon Product') {
+          setNote(product.name);
+        }
         if (product.imageUrl) setProductImage(product.imageUrl);
         if (!category) setCategory('Shopping');
 
-        if (product.name === 'Amazon Product' && !product.price) {
+        if ((product.name === 'Amazon Product' || product.name === 'Product') && !product.price) {
           toast.info('Got product image. Enter name and price manually.');
         } else {
           toast.success('Product info loaded!');
@@ -111,8 +121,8 @@ export default function QuickSaveForm({ onSave }: Props) {
     }
   };
 
-  const clearAmazon = () => {
-    setAmazonUrl('');
+  const clearProduct = () => {
+    setProductUrl('');
     setProductImage(null);
   };
 
@@ -127,13 +137,13 @@ export default function QuickSaveForm({ onSave }: Props) {
       category: category || undefined,
       createdAt: new Date().toISOString(),
       imageUrl: productImage || undefined,
-      productUrl: amazonUrl.trim() || undefined,
-      productName: amazonUrl.trim() ? (note.trim() || undefined) : undefined,
+      productUrl: productUrl.trim() || undefined,
+      productName: productUrl.trim() ? (note.trim() || undefined) : undefined,
     }, buttonRect);
     setAmount('');
     setNote('');
     setCategory('');
-    setAmazonUrl('');
+    setProductUrl('');
     setProductImage(null);
   };
 
@@ -150,20 +160,20 @@ export default function QuickSaveForm({ onSave }: Props) {
         <div className="relative">
           <Link className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Paste Amazon link (optional)"
-            value={amazonUrl}
-            onChange={(e) => setAmazonUrl(e.target.value)}
-            onPaste={handleAmazonUrlPaste}
+            placeholder="Paste product link (optional)"
+            value={productUrl}
+            onChange={(e) => setProductUrl(e.target.value)}
+            onPaste={handleUrlPaste}
             className="pl-9 pr-9 h-10 text-sm"
             disabled={fetching}
           />
           {fetching && (
             <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-primary animate-spin" />
           )}
-          {!fetching && amazonUrl && (
+          {!fetching && productUrl && (
             <button
               type="button"
-              onClick={clearAmazon}
+              onClick={clearProduct}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             >
               <X className="h-4 w-4" />
