@@ -51,6 +51,21 @@ export function getAsinImageUrl(asin: string): string {
   return `https://m.media-amazon.com/images/P/${asin}.01._SCLZZZZZZZ_SX300_.jpg`;
 }
 
+export function cleanAmazonUrl(url: string): string | null {
+  const normalized = normalizeUrl(url);
+  if (!isAmazonUrl(normalized)) return null;
+
+  const asin = extractAsin(normalized);
+  if (!asin) return null;
+
+  try {
+    const parsed = new URL(normalized);
+    return `https://${parsed.hostname}/dp/${asin}`;
+  } catch {
+    return `https://www.amazon.com/dp/${asin}`;
+  }
+}
+
 // --------------- Price extraction ---------------
 
 function extractPriceFromJsonLd(html: string): number | null {
@@ -290,8 +305,9 @@ async function fetchAmazonProduct(url: string): Promise<ProductInfo | null> {
   const asin = extractAsin(normalizedUrl);
   if (!asin) return null;
 
+  const canonicalUrl = cleanAmazonUrl(normalizedUrl) || normalizedUrl;
   const fallbackImage = getAsinImageUrl(asin);
-  const html = await fetchHtmlViaProxy(normalizedUrl);
+  const html = await fetchHtmlViaProxy(canonicalUrl);
 
   let name = 'Amazon Product';
   let price: number | null = null;
@@ -322,7 +338,7 @@ async function fetchAmazonProduct(url: string): Promise<ProductInfo | null> {
     imageUrl = fallbackImage;
   }
 
-  return { name, price, imageUrl, sourceUrl: normalizedUrl };
+  return { name, price, imageUrl, sourceUrl: canonicalUrl };
 }
 
 // --------------- Main entry point ---------------
