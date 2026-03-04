@@ -5,6 +5,18 @@ export interface AmazonProduct {
   asin: string;
 }
 
+function normalizeUrl(url: string): string {
+  const trimmed = url.trim();
+  if (!/^https?:\/\//i.test(trimmed)) {
+    return 'https://' + trimmed;
+  }
+  return trimmed;
+}
+
+function getAsinImageUrl(asin: string): string {
+  return `https://m.media-amazon.com/images/P/${asin}.01._SCLZZZZZZZ_SX300_.jpg`;
+}
+
 export function extractAsin(url: string): string | null {
   const patterns = [
     /\/dp\/([A-Z0-9]{10})/i,
@@ -21,7 +33,7 @@ export function extractAsin(url: string): string | null {
 
 export function isAmazonUrl(url: string): boolean {
   try {
-    const parsed = new URL(url);
+    const parsed = new URL(normalizeUrl(url));
     return /amazon\.(com|co\.uk|ca|de|fr|es|it|co\.jp|in|com\.au|com\.br|com\.mx)/i.test(parsed.hostname);
   } catch {
     return false;
@@ -71,8 +83,11 @@ async function fetchWithProxy(url: string, proxyBase: string, signal: AbortSigna
 }
 
 export async function fetchAmazonProduct(url: string): Promise<AmazonProduct | null> {
-  const asin = extractAsin(url);
+  const normalizedUrl = normalizeUrl(url);
+  const asin = extractAsin(normalizedUrl);
   if (!asin) return null;
+
+  const fallbackImage = getAsinImageUrl(asin);
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10000);
@@ -87,7 +102,7 @@ export async function fetchAmazonProduct(url: string): Promise<AmazonProduct | n
   try {
     for (const proxy of proxies) {
       try {
-        html = await fetchWithProxy(url, proxy, controller.signal);
+        html = await fetchWithProxy(normalizedUrl, proxy, controller.signal);
         break;
       } catch {
         continue;
@@ -97,23 +112,34 @@ export async function fetchAmazonProduct(url: string): Promise<AmazonProduct | n
     clearTimeout(timeout);
   }
 
-  if (!html) return null;
+  let name = 'Amazon Product';
+  let price: number | null = null;
+  let imageUrl: string | null = null;
 
-  const doc = new DOMParser().parseFromString(html, 'text/html');
+  if (html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
 
-  const name =
-    doc.querySelector('meta[property="og:title"]')?.getAttribute('content') ||
-    doc.querySelector('#productTitle')?.textContent?.trim() ||
-    doc.querySelector('title')?.textContent?.trim() ||
-    'Amazon Product';
+    const parsedName =
+      doc.querySelector('meta[property="og:title"]')?.getAttribute('content') ||
+      doc.querySelector('#productTitle')?.textContent?.trim() ||
+      doc.querySelector('title')?.textContent?.trim();
 
-  const imageUrl =
-    doc.querySelector('meta[property="og:image"]')?.getAttribute('content') ||
-    doc.querySelector('#landingImage')?.getAttribute('src') ||
-    doc.querySelector('#imgBlkFront')?.getAttribute('src') ||
-    null;
+    if (parsedName && parsedName !== '' && !parsedName.includes('Robot Check')) {
+      name = parsedName;
+    }
 
-  const price = parsePrice(html);
+    imageUrl =
+      doc.querySelector('meta[property="og:image"]')?.getAttribute('content') ||
+      doc.querySelector('#landingImage')?.getAttribute('src') ||
+      doc.querySelector('#imgBlkFront')?.getAttribute('src') ||
+      null;
+
+    price = parsePrice(html);
+  }
+
+  if (!imageUrl) {
+    imageUrl = fallbackImage;
+  }
 
   return { name, price, imageUrl, asin };
 }

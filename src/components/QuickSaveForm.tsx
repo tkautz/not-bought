@@ -78,19 +78,29 @@ export default function QuickSaveForm({ onSave }: Props) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleAmazonUrlChange = async (url: string) => {
-    setAmazonUrl(url);
-    if (!isAmazonUrl(url)) return;
+  const handleAmazonUrlPaste = async (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pastedText = e.clipboardData.getData('text').trim();
+    if (!pastedText) return;
+
+    e.preventDefault();
+    setAmazonUrl(pastedText);
+
+    if (!isAmazonUrl(pastedText)) return;
 
     setFetching(true);
     try {
-      const product = await fetchAmazonProduct(url);
+      const product = await fetchAmazonProduct(pastedText);
       if (product) {
         if (product.price) setAmount(String(product.price));
-        if (product.name) setNote(product.name);
+        if (product.name && product.name !== 'Amazon Product') setNote(product.name);
         if (product.imageUrl) setProductImage(product.imageUrl);
         if (!category) setCategory('Shopping');
-        toast.success('Product info loaded!');
+
+        if (product.name === 'Amazon Product' && !product.price) {
+          toast.info('Got product image. Enter name and price manually.');
+        } else {
+          toast.success('Product info loaded!');
+        }
       } else {
         toast.warning('Could not fetch product info. Please enter details manually.');
       }
@@ -142,7 +152,8 @@ export default function QuickSaveForm({ onSave }: Props) {
           <Input
             placeholder="Paste Amazon link (optional)"
             value={amazonUrl}
-            onChange={(e) => handleAmazonUrlChange(e.target.value)}
+            onChange={(e) => setAmazonUrl(e.target.value)}
+            onPaste={handleAmazonUrlPaste}
             className="pl-9 pr-9 h-10 text-sm"
             disabled={fetching}
           />
