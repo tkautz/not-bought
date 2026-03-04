@@ -22,9 +22,20 @@ const CATEGORY_COLORS: Record<string, string> = {
   'Other': 'bg-gray-500/15 text-gray-600',
 };
 
+const CATEGORY_ICONS: Record<string, string> = {
+  'Food & Drinks': '\u{1F354}',
+  'Shopping': '\u{1F6CD}\u{FE0F}',
+  'Entertainment': '\u{1F3AC}',
+  'Tech': '\u{1F4BB}',
+  'Clothing': '\u{1F455}',
+  'Travel': '\u{2708}\u{FE0F}',
+  'Subscriptions': '\u{1F4F1}',
+  'Other': '\u{1F4E6}',
+};
+
 export default function Collection() {
   const navigate = useNavigate();
-  const [entries] = useState(() => getEntries().filter(e => e.imageUrl));
+  const [entries] = useState(() => getEntries().filter(e => e.imageUrl || e.category));
   const totalAmount = entries.reduce((sum, e) => sum + e.amount, 0);
 
   return (
@@ -57,7 +68,7 @@ export default function Collection() {
               <div>
                 <p className="font-semibold text-foreground">No products captured yet</p>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Paste an Amazon link when saving to build your collection of things you didn't buy!
+                  Save items with a category or product link to build your collection of things you didn't buy!
                 </p>
               </div>
             </CardContent>
@@ -66,13 +77,19 @@ export default function Collection() {
           <div className="grid grid-cols-2 gap-3">
             {entries.map((entry) => (
               <Card key={entry.id} className="card-elevated border-border/50 overflow-hidden">
-                <div className="aspect-square bg-muted/30 relative">
-                  <img
-                    src={entry.imageUrl}
-                    alt={entry.productName || entry.note || 'Product'}
-                    className="w-full h-full object-contain p-2"
-                    loading="lazy"
-                  />
+                <div className="aspect-square bg-muted/30 relative flex items-center justify-center">
+                  {entry.imageUrl ? (
+                    <img
+                      src={entry.imageUrl}
+                      alt={entry.productName || entry.note || 'Product'}
+                      className="w-full h-full object-contain p-2"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span className="text-5xl" role="img" aria-label={entry.category || 'item'}>
+                      {CATEGORY_ICONS[entry.category || 'Other'] || CATEGORY_ICONS['Other']}
+                    </span>
+                  )}
                   {entry.productUrl && (
                     <a
                       href={entry.productUrl}
