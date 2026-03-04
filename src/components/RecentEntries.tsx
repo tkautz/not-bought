@@ -1,0 +1,69 @@
+import { SavingsEntry } from '@/lib/types';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { format } from 'date-fns';
+import { Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+
+interface Props {
+  entries: SavingsEntry[];
+  onDelete: (id: string) => void;
+}
+
+export default function RecentEntries({ entries, onDelete }: Props) {
+  const recent = entries.slice(0, 10);
+
+  if (recent.length === 0) {
+    return (
+      <Card className="border-border/60">
+        <CardContent className="pt-6 pb-6 text-center text-muted-foreground text-sm">
+          No savings logged yet. Resist a purchase and track it above! 🎯
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="border-border/60">
+      <CardHeader className="pb-2 px-4 pt-4">
+        <CardTitle className="text-base font-semibold">Recent Saves</CardTitle>
+      </CardHeader>
+      <CardContent className="px-4 pb-3 space-y-2">
+        {recent.map((entry) => (
+          <div
+            key={entry.id}
+            className="flex items-center justify-between py-2 border-b border-border/40 last:border-0"
+          >
+            <div className="flex-1 min-w-0">
+              <div className="flex items-baseline gap-2">
+                <span className="font-semibold text-foreground">
+                  ${entry.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                </span>
+                {entry.category && (
+                  <span className="text-xs bg-secondary text-secondary-foreground px-1.5 py-0.5 rounded-md">
+                    {entry.category}
+                  </span>
+                )}
+              </div>
+              {entry.note && (
+                <p className="text-xs text-muted-foreground truncate mt-0.5">{entry.note}</p>
+              )}
+            </div>
+            <div className="flex items-center gap-2 ml-2">
+              <span className="text-xs text-muted-foreground whitespace-nowrap">
+                {format(new Date(entry.createdAt), 'MMM d')}
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                onClick={() => onDelete(entry.id)}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
