@@ -22,9 +22,9 @@ export default defineConfig(({ mode }) => ({
         navigateFallbackDenylist: [/^\/~oauth/],
       },
       manifest: {
-        name: "Save & See",
-        short_name: "Save&See",
-        description: "Track what you didn't spend",
+        name: "Not Bot",
+        short_name: "NotBot",
+        description: "Track what you didn't buy and watch your savings grow",
         theme_color: "#3da66e",
         background_color: "#f5f8f5",
         display: "standalone",

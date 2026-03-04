@@ -7,6 +7,7 @@ import SummaryCards from '@/components/SummaryCards';
 import SavingsChart from '@/components/SavingsChart';
 import RecentEntries from '@/components/RecentEntries';
 import ProjectionCard from '@/components/ProjectionCard';
+import RobotPiggyIcon from '@/components/RobotPiggyIcon';
 import { toast } from 'sonner';
 
 const Index = () => {
@@ -33,14 +34,16 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-md mx-auto px-4 py-6 space-y-5 pb-20">
-        {/* Header */}
-        <header className="text-center pt-2 pb-1">
-          <h1 className="text-2xl font-bold text-foreground tracking-tight">
-            Save <span className="text-primary">&</span> See
-          </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Track what you didn't spend
-          </p>
+        <header className="flex items-center gap-4 pt-2 pb-1">
+          <RobotPiggyIcon className="shrink-0" />
+          <div>
+            <h1 className="text-3xl font-bold text-foreground tracking-tight leading-none">
+              Not <span className="text-accent">Bot</span>
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Save money like a tiny robot with self-control
+            </p>
+          </div>
         </header>
 
         <QuickSaveForm onSave={handleSave} />
@@ -54,3 +57,4 @@ const Index = () => {
 };
 
 export default Index;
+
