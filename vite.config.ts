@@ -22,8 +22,8 @@ export default defineConfig(({ mode }) => ({
         navigateFallbackDenylist: [/^\/~oauth/],
       },
       manifest: {
-        name: "NotBought",
-        short_name: "NotBought",
+        name: "BotBought",
+        short_name: "BotBought",
         description: "Track what you didn't buy and watch your savings grow",
         theme_color: "#3da66e",
         background_color: "#f5f8f5",

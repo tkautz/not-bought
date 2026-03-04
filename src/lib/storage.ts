@@ -1,10 +1,11 @@
-import { SavingsEntry } from './types';
+import { SavingsEntry, AppSettings, DEFAULT_SETTINGS } from './types';
 
-const STORAGE_KEY = 'save-and-see-entries';
+const ENTRIES_KEY = 'save-and-see-entries';
+const SETTINGS_KEY = 'notbought-settings';
 
 export function getEntries(): SavingsEntry[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(ENTRIES_KEY);
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
@@ -14,12 +15,52 @@ export function getEntries(): SavingsEntry[] {
 export function addEntry(entry: SavingsEntry): SavingsEntry[] {
   const entries = getEntries();
   entries.unshift(entry);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  localStorage.setItem(ENTRIES_KEY, JSON.stringify(entries));
   return entries;
 }
 
 export function deleteEntry(id: string): SavingsEntry[] {
   const entries = getEntries().filter((e) => e.id !== id);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  localStorage.setItem(ENTRIES_KEY, JSON.stringify(entries));
   return entries;
+}
+
+export function clearAllEntries(): void {
+  localStorage.removeItem(ENTRIES_KEY);
+}
+
+export function getSettings(): AppSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return DEFAULT_SETTINGS;
+    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function saveSettings(settings: AppSettings): void {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
+
+export function getUniqueNotes(): Array<{ note: string; category?: string }> {
+  const entries = getEntries();
+  const noteMap = new Map<string, string | undefined>();
+  // Most recent entry wins for the category association
+  for (const e of entries) {
+    if (e.note) {
+      const key = e.note.toLowerCase();
+      if (!noteMap.has(key)) {
+        noteMap.set(key, e.category);
+      }
+    }
+  }
+  return Array.from(noteMap.entries()).map(([note, category]) => ({
+    note: note.charAt(0).toUpperCase() + note.slice(1),
+    category,
+  }));
+}
+
+export function exportEntriesAsJson(): string {
+  return JSON.stringify(getEntries(), null, 2);
 }
