@@ -38,7 +38,7 @@ const Index = () => {
           <RobotPiggyIcon className="shrink-0" />
           <div>
             <h1 className="text-3xl font-bold text-foreground tracking-tight leading-none">
-              Not<span className="text-primary">B</span><span className="text-accent">o</span><span className="text-primary">t</span>ugh<span className="text-foreground">t</span>
+              Not<span className="text-primary">B</span><span className="text-accent">o</span>ugh<span className="text-primary">t</span>
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
               Save money like a tiny robot with self-control
