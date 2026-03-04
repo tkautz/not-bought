@@ -3,9 +3,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Coins } from 'lucide-react';
+import { Coins, Link, Loader2, X } from 'lucide-react';
 import { CATEGORIES, SavingsEntry } from '@/lib/types';
 import { getUniqueNotes } from '@/lib/storage';
+import { isAmazonUrl, fetchAmazonProduct } from '@/lib/amazon';
+import { toast } from 'sonner';
 import RobotPiggyIcon from '@/components/RobotPiggyIcon';
 
 interface Props {
@@ -16,6 +18,9 @@ export default function QuickSaveForm({ onSave }: Props) {
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [category, setCategory] = useState('');
+  const [amazonUrl, setAmazonUrl] = useState('');
+  const [fetching, setFetching] = useState(false);
+  const [productImage, setProductImage] = useState<string | null>(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const noteInputRef = useRef<HTMLInputElement>(null);
@@ -73,6 +78,34 @@ export default function QuickSaveForm({ onSave }: Props) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const handleAmazonUrlChange = async (url: string) => {
+    setAmazonUrl(url);
+    if (!isAmazonUrl(url)) return;
+
+    setFetching(true);
+    try {
+      const product = await fetchAmazonProduct(url);
+      if (product) {
+        if (product.price) setAmount(String(product.price));
+        if (product.name) setNote(product.name);
+        if (product.imageUrl) setProductImage(product.imageUrl);
+        if (!category) setCategory('Shopping');
+        toast.success('Product info loaded!');
+      } else {
+        toast.warning('Could not fetch product info. Please enter details manually.');
+      }
+    } catch {
+      toast.warning('Could not fetch product info. Please enter details manually.');
+    } finally {
+      setFetching(false);
+    }
+  };
+
+  const clearAmazon = () => {
+    setAmazonUrl('');
+    setProductImage(null);
+  };
+
   const handleSave = () => {
     const parsed = parseFloat(amount);
     if (!parsed || parsed <= 0) return;
@@ -83,10 +116,15 @@ export default function QuickSaveForm({ onSave }: Props) {
       note: note.trim() || undefined,
       category: category || undefined,
       createdAt: new Date().toISOString(),
+      imageUrl: productImage || undefined,
+      productUrl: amazonUrl.trim() || undefined,
+      productName: amazonUrl.trim() ? (note.trim() || undefined) : undefined,
     }, buttonRect);
     setAmount('');
     setNote('');
     setCategory('');
+    setAmazonUrl('');
+    setProductImage(null);
   };
 
   return (
@@ -99,6 +137,34 @@ export default function QuickSaveForm({ onSave }: Props) {
             <span className="text-xs text-muted-foreground">One tiny decision, one bigger savings total.</span>
           </div>
         </div>
+        <div className="relative">
+          <Link className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Paste Amazon link (optional)"
+            value={amazonUrl}
+            onChange={(e) => handleAmazonUrlChange(e.target.value)}
+            className="pl-9 pr-9 h-10 text-sm"
+            disabled={fetching}
+          />
+          {fetching && (
+            <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-primary animate-spin" />
+          )}
+          {!fetching && amazonUrl && (
+            <button
+              type="button"
+              onClick={clearAmazon}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+        {productImage && (
+          <div className="flex items-center gap-3 p-2 bg-muted/30 rounded-lg">
+            <img src={productImage} alt="" className="w-12 h-12 object-contain rounded" />
+            <span className="text-xs text-muted-foreground truncate flex-1">Product image captured</span>
+          </div>
+        )}
         <div className="relative">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">$</span>
           <Input

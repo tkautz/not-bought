@@ -4,6 +4,9 @@ export interface SavingsEntry {
   note?: string;
   category?: string;
   createdAt: string; // ISO date string
+  imageUrl?: string;
+  productUrl?: string;
+  productName?: string;
 }
 
 export const CATEGORIES = [

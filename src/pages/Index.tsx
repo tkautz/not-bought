@@ -8,7 +8,7 @@ import SavingsChart from '@/components/SavingsChart';
 import RecentEntries from '@/components/RecentEntries';
 import ProjectionCard from '@/components/ProjectionCard';
 import ProjectionChart from '@/components/ProjectionChart';
-import ActualSavingsCard from '@/components/ActualSavingsCard';
+
 import RobotPiggyIcon from '@/components/RobotPiggyIcon';
 import CoinAnimation from '@/components/CoinAnimation';
 import { toast } from 'sonner';
@@ -84,7 +84,7 @@ const Index = () => {
 
         <QuickSaveForm onSave={handleSave} />
         <SummaryCards entries={entries} />
-        <ActualSavingsCard entries={entries} />
+
         <SavingsChart entries={entries} />
         <ProjectionCard entries={entries} />
         <ProjectionChart entries={entries} />
