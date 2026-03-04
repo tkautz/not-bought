@@ -1,9 +1,10 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Home, Settings } from 'lucide-react';
+import { Home, Settings, ShoppingBag } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const tabs = [
   { path: '/', label: 'Home', icon: Home },
+  { path: '/collection', label: 'Collection', icon: ShoppingBag },
   { path: '/settings', label: 'Settings', icon: Settings },
 ];
 

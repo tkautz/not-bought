@@ -45,9 +45,16 @@ export default function RecentEntries({ entries, onDelete }: Props) {
             className="flex items-center justify-between py-2.5 border-b border-border/30 last:border-0 transition-colors hover:bg-muted/30 -mx-1 px-1 rounded-md"
           >
             <div className="flex items-center gap-2.5 flex-1 min-w-0">
-              {entry.category && (
+              {entry.imageUrl ? (
+                <img
+                  src={entry.imageUrl}
+                  alt={entry.productName || entry.note || ''}
+                  className="w-8 h-8 rounded object-cover shrink-0"
+                  loading="lazy"
+                />
+              ) : entry.category ? (
                 <div className={`w-2 h-2 rounded-full shrink-0 ${categoryColors[entry.category] || 'bg-gray-400'}`} />
-              )}
+              ) : null}
               <div className="flex-1 min-w-0">
                 <div className="flex items-baseline gap-2">
                   <span className="font-semibold text-foreground">
