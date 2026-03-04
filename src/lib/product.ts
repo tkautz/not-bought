@@ -3,6 +3,8 @@ export interface ProductInfo {
   price: number | null;
   imageUrl: string | null;
   sourceUrl: string;
+  camelCamelCamelUrl?: string;
+  priceHistoryChartUrl?: string;
 }
 
 // --------------- URL helpers ---------------
@@ -64,6 +66,60 @@ export function cleanAmazonUrl(url: string): string | null {
   } catch {
     return `https://www.amazon.com/dp/${asin}`;
   }
+}
+
+// --------------- CamelCamelCamel helpers ---------------
+
+export function getCamelCamelCamelUrl(asin: string): string {
+  return `https://camelcamelcamel.com/product/${asin}`;
+}
+
+export function getCamelPriceHistoryChartUrl(
+  asin: string,
+  options?: { width?: number; height?: number }
+): string {
+  const w = options?.width ?? 725;
+  const h = options?.height ?? 440;
+  return `https://charts.camelcamelcamel.com/us/${asin}/amazon.png?force=1&zero=0&w=${w}&h=${h}&desired=false&legend=1&ilt=1&tp=all&fo=0`;
+}
+
+function parseCamelCamelCamelHtml(html: string): {
+  name: string | null;
+  price: number | null;
+  imageUrl: string | null;
+} {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+
+  const ogTitle = doc.querySelector('meta[property="og:title"]')?.getAttribute('content');
+  const name = ogTitle
+    ? ogTitle.replace(/\s*\|.*$/, '').replace(/\s*-\s*camelcamelcamel.*$/i, '').trim()
+    : doc.querySelector('title')?.textContent?.trim() || null;
+
+  let price: number | null = extractPriceFromJsonLd(html);
+  if (!price) {
+    const m = html.match(/\$\s*([\d,]+\.\d{2})/);
+    if (m) {
+      const val = parseFloat(m[1].replace(/,/g, ''));
+      if (!isNaN(val) && val > 0 && val < 1000000) price = val;
+    }
+  }
+
+  const imageUrl =
+    doc.querySelector('meta[property="og:image"]')?.getAttribute('content') || null;
+
+  return { name, price, imageUrl };
+}
+
+async function fetchFromCamelCamelCamel(asin: string): Promise<{
+  name: string | null;
+  price: number | null;
+  imageUrl: string | null;
+} | null> {
+  const cccUrl = getCamelCamelCamelUrl(asin);
+  const html = await fetchHtmlViaProxy(cccUrl);
+  if (!html) return null;
+  if (html.includes('Product Not Found') || html.length < 500) return null;
+  return parseCamelCamelCamelHtml(html);
 }
 
 // --------------- Price extraction ---------------
@@ -307,12 +363,17 @@ async function fetchAmazonProduct(url: string): Promise<ProductInfo | null> {
 
   const canonicalUrl = cleanAmazonUrl(normalizedUrl) || normalizedUrl;
   const fallbackImage = getAsinImageUrl(asin);
-  const html = await fetchHtmlViaProxy(canonicalUrl);
+
+  // Always compute CCC URLs from the ASIN
+  const camelCamelCamelUrl = getCamelCamelCamelUrl(asin);
+  const priceHistoryChartUrl = getCamelPriceHistoryChartUrl(asin);
 
   let name = 'Amazon Product';
   let price: number | null = null;
   let imageUrl: string | null = null;
 
+  // Strategy 1: Try Amazon directly
+  const html = await fetchHtmlViaProxy(canonicalUrl);
   if (html) {
     const doc = new DOMParser().parseFromString(html, 'text/html');
 
@@ -334,11 +395,23 @@ async function fetchAmazonProduct(url: string): Promise<ProductInfo | null> {
     price = parsePrice(html);
   }
 
+  // Strategy 2: If Amazon scrape was incomplete, fall back to CamelCamelCamel
+  const needsName = name === 'Amazon Product';
+  const needsPrice = price === null;
+  if (needsName || needsPrice) {
+    const cccData = await fetchFromCamelCamelCamel(asin);
+    if (cccData) {
+      if (needsName && cccData.name) name = cccData.name;
+      if (needsPrice && cccData.price) price = cccData.price;
+      if (!imageUrl && cccData.imageUrl) imageUrl = cccData.imageUrl;
+    }
+  }
+
   if (!imageUrl) {
     imageUrl = fallbackImage;
   }
 
-  return { name, price, imageUrl, sourceUrl: canonicalUrl };
+  return { name, price, imageUrl, sourceUrl: canonicalUrl, camelCamelCamelUrl, priceHistoryChartUrl };
 }
 
 // --------------- Main entry point ---------------

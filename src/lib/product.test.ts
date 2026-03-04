@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { extractAsin, isAmazonUrl, cleanAmazonUrl } from './product';
+import { extractAsin, isAmazonUrl, cleanAmazonUrl, getCamelCamelCamelUrl, getCamelPriceHistoryChartUrl } from './product';
 
 describe('extractAsin', () => {
   it('extracts ASIN from /dp/ URL', () => {
@@ -54,5 +54,26 @@ describe('cleanAmazonUrl', () => {
 
   it('handles simple /dp/ URL without changes needed', () => {
     expect(cleanAmazonUrl('https://www.amazon.com/dp/B07FBCBY8C')).toBe('https://www.amazon.com/dp/B07FBCBY8C');
+  });
+});
+
+describe('getCamelCamelCamelUrl', () => {
+  it('generates correct CCC URL from ASIN', () => {
+    expect(getCamelCamelCamelUrl('B07FBCBY8C')).toBe('https://camelcamelcamel.com/product/B07FBCBY8C');
+  });
+});
+
+describe('getCamelPriceHistoryChartUrl', () => {
+  it('generates chart URL with default dimensions', () => {
+    const url = getCamelPriceHistoryChartUrl('B07FBCBY8C');
+    expect(url).toContain('charts.camelcamelcamel.com/us/B07FBCBY8C/amazon.png');
+    expect(url).toContain('w=725');
+    expect(url).toContain('h=440');
+  });
+
+  it('accepts custom dimensions', () => {
+    const url = getCamelPriceHistoryChartUrl('B07FBCBY8C', { width: 400, height: 200 });
+    expect(url).toContain('w=400');
+    expect(url).toContain('h=200');
   });
 });
