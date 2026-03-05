@@ -27,7 +27,10 @@ export function isProductUrl(url: string): boolean {
 export function isAmazonUrl(url: string): boolean {
   try {
     const parsed = new URL(normalizeUrl(url));
-    return /amazon\.(com|co\.uk|ca|de|fr|es|it|co\.jp|in|com\.au|com\.br|com\.mx)/i.test(parsed.hostname);
+    return (
+      /amazon\.(com|co\.uk|ca|de|fr|es|it|co\.jp|in|com\.au|com\.br|com\.mx)/i.test(parsed.hostname) ||
+      parsed.hostname === 'a.co'
+    );
   } catch {
     return false;
   }
@@ -95,15 +98,27 @@ async function fetchProductFromApi(url: string): Promise<ProductInfo | null> {
 
 // --------------- Amazon-specific ---------------
 
+// Placeholder names that indicate the backend couldn't populate the field
+const PLACEHOLDER_NAMES = new Set(['Amazon Product', 'Product', 'Unknown product']);
+
 async function fetchAmazonProduct(url: string): Promise<ProductInfo | null> {
   const normalizedUrl = normalizeUrl(url);
+
+  // a.co short links: ASIN can't be extracted client-side; go straight to API
+  try {
+    const parsed = new URL(normalizedUrl);
+    if (parsed.hostname === 'a.co') {
+      return fetchProductFromApi(normalizedUrl);
+    }
+  } catch { /* fall through */ }
+
   const asin = extractAsin(normalizedUrl);
   if (!asin) return null;
 
   const canonicalUrl = cleanAmazonUrl(normalizedUrl) || normalizedUrl;
   const fallbackImage = getAsinImageUrl(asin);
 
-  // Try server-side scraping via our backend API
+  // Try server-side lookup via our backend API
   const apiResult = await fetchProductFromApi(canonicalUrl);
   if (apiResult) {
     return {
@@ -114,8 +129,10 @@ async function fetchAmazonProduct(url: string): Promise<ProductInfo | null> {
   }
 
   // Fallback: return what we can from the ASIN alone
-  return { name: 'Amazon Product', price: null, imageUrl: fallbackImage, sourceUrl: canonicalUrl };
+  return { name: 'Unknown product', price: null, imageUrl: fallbackImage, sourceUrl: canonicalUrl };
 }
+
+export { PLACEHOLDER_NAMES };
 
 // --------------- Main entry point ---------------
 

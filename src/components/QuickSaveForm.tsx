@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Coins, Link, Loader2, X } from 'lucide-react';
 import { CATEGORIES, SavingsEntry } from '@/lib/types';
 import { getUniqueNotes } from '@/lib/storage';
-import { isProductUrl, isAmazonUrl, extractAsin, getAsinImageUrl, fetchProductInfo } from '@/lib/product';
+import { isProductUrl, isAmazonUrl, extractAsin, getAsinImageUrl, fetchProductInfo, PLACEHOLDER_NAMES } from '@/lib/product';
 import { toast } from 'sonner';
 import RobotPiggyIcon from '@/components/RobotPiggyIcon';
 
@@ -100,17 +100,18 @@ export default function QuickSaveForm({ onSave }: Props) {
       const product = await fetchProductInfo(pastedText);
       if (product) {
         if (product.sourceUrl) setProductUrl(product.sourceUrl);
-        if (product.price) setAmount(String(product.price));
-        if (product.name && product.name !== 'Product' && product.name !== 'Amazon Product') {
-          setNote(product.name);
-        }
+        if (product.price != null) setAmount(String(product.price));
+        const hasRealName = product.name && !PLACEHOLDER_NAMES.has(product.name);
+        if (hasRealName) setNote(product.name);
         if (product.imageUrl) setProductImage(product.imageUrl);
         if (!category) setCategory('Shopping');
 
-        if ((product.name === 'Amazon Product' || product.name === 'Product') && !product.price) {
-          toast.info('Got product image. Enter name and price manually.');
-        } else {
+        if (hasRealName && product.price != null) {
           toast.success('Product info loaded!');
+        } else if (hasRealName && product.price == null) {
+          toast.info('Price unavailable; enter manually.');
+        } else {
+          toast.info('Got product image. Enter name and price manually.');
         }
       } else {
         toast.warning('Could not fetch product info. Please enter details manually.');

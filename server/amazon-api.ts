@@ -13,9 +13,10 @@ interface AmazonApiConfig {
 }
 
 function getApiConfig(): AmazonApiConfig | null {
-  const accessKey = process.env.AMAZON_ACCESS_KEY;
-  const secretKey = process.env.AMAZON_SECRET_KEY;
-  const partnerTag = process.env.AMAZON_PARTNER_TAG;
+  // Support new AMAZON_PAAPI_* names (preferred) with legacy names as fallback
+  const accessKey = process.env.AMAZON_PAAPI_ACCESS_KEY || process.env.AMAZON_ACCESS_KEY;
+  const secretKey = process.env.AMAZON_PAAPI_SECRET_KEY || process.env.AMAZON_SECRET_KEY;
+  const partnerTag = process.env.AMAZON_PAAPI_PARTNER_TAG || process.env.AMAZON_PARTNER_TAG;
   if (!accessKey || !secretKey || !partnerTag) return null;
   return { accessKey, secretKey, partnerTag };
 }
