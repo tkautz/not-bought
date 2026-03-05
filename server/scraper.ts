@@ -174,7 +174,7 @@ function parsePrice(html: string, doc: Document): number | null {
 
 // --------------- ASIN helpers ---------------
 
-function extractAsin(url: string): string | null {
+export function extractAsin(url: string): string | null {
   const patterns = [
     /\/dp\/([A-Z0-9]{10})/i,
     /\/gp\/product\/([A-Z0-9]{10})/i,
@@ -188,7 +188,7 @@ function extractAsin(url: string): string | null {
   return null;
 }
 
-function isAmazonUrl(url: string): boolean {
+export function isAmazonUrl(url: string): boolean {
   try {
     const parsed = new URL(url);
     return /amazon\.(com|co\.uk|ca|de|fr|es|it|co\.jp|in|com\.au|com\.br|com\.mx)/i.test(parsed.hostname);
