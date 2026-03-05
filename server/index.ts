@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
-import { scrapeProduct } from './scraper.js';
+import { scrapeProduct, extractAsin, isAmazonUrl } from './scraper.js';
+import { fetchFromAmazonApi, isAmazonApiConfigured } from './amazon-api.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -23,6 +24,22 @@ app.get('/api/product', async (req, res) => {
   }
 
   try {
+    // Try Amazon Product Advertising API first for Amazon URLs
+    if (isAmazonUrl(url) && isAmazonApiConfigured()) {
+      const asin = extractAsin(url);
+      if (asin) {
+        console.log(`Trying Amazon PA API for ASIN: ${asin}`);
+        const apiResult = await fetchFromAmazonApi(asin);
+        if (apiResult) {
+          console.log(`Amazon PA API success for ASIN: ${asin}`);
+          res.json(apiResult);
+          return;
+        }
+        console.log(`Amazon PA API failed for ASIN: ${asin}, falling back to scraper`);
+      }
+    }
+
+    // Fallback: existing HTML scraping
     const product = await scrapeProduct(url);
     if (!product) {
       res.status(404).json({ error: 'Could not extract product data' });
