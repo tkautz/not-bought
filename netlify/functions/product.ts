@@ -91,6 +91,23 @@ function canonicalAmazonUrl(hostname: string, asin: string): string {
   return `https://${hostname}/dp/${asin}`;
 }
 
+// --------------- Walmart URL helpers ---------------
+
+const WALMART_HOST_RE = /^(www\.)?walmart\.(com|ca)$/i;
+
+function isWalmartHost(hostname: string): boolean {
+  return WALMART_HOST_RE.test(hostname);
+}
+
+function extractWalmartProductId(url: string): string | null {
+  const match = url.match(/\/ip\/(?:[^/]+\/)?(\d{5,15})(?:[?#]|$)/);
+  return match ? match[1] : null;
+}
+
+function canonicalWalmartUrl(hostname: string, productId: string): string {
+  return `https://${hostname}/ip/${productId}`;
+}
+
 // --------------- PA API config ---------------
 
 interface PaapiConfig {
@@ -458,6 +475,91 @@ async function fetchGenericProduct(
   }
 }
 
+// --------------- Walmart HTML parsing ---------------
+
+function extractWalmartPrice(html: string): number | null {
+  // JSON-LD first (Walmart has good structured data)
+  const jsonLdPrice = extractAmazonPriceFromJsonLd(html); // reuse - works for any JSON-LD
+  if (jsonLdPrice != null) return jsonLdPrice;
+
+  // Meta tags
+  const metaPrice =
+    parsePriceNumber(extractMetaContent(html, 'og:price:amount')) ||
+    parsePriceNumber(extractMetaContent(html, 'product:price:amount'));
+  if (metaPrice != null) return metaPrice;
+
+  // Walmart-specific patterns in HTML/JS
+  const patterns = [
+    /itemprop=["']price["'][^>]*content=["']([\d.,]+)["']/i,
+    /content=["']([\d.,]+)["'][^>]*itemprop=["']price["']/i,
+    /"currentPrice"\s*:\s*([\d.]+)/,
+    /"salePrice"\s*:\s*([\d.]+)/,
+    /"price"\s*:\s*([\d.]+)/,
+  ];
+
+  for (const pattern of patterns) {
+    const m = html.match(pattern);
+    const price = parsePriceNumber(m?.[1]);
+    if (price != null) return price;
+  }
+
+  return null;
+}
+
+function parseWalmartHtmlProduct(
+  html: string,
+  url: string,
+  hostname: string,
+  productId: string | null
+): { name: string; price: number | null; imageUrl: string | null } {
+  const name =
+    extractMetaContent(html, 'og:title') ||
+    extractMetaContent(html, 'twitter:title') ||
+    extractTitleTag(html) ||
+    'Walmart Product';
+
+  const imageUrl =
+    extractMetaContent(html, 'og:image') ||
+    extractMetaContent(html, 'twitter:image') ||
+    null;
+
+  const price = extractWalmartPrice(html);
+
+  return { name, price, imageUrl };
+}
+
+async function fetchWalmartProduct(
+  url: string,
+  hostname: string,
+  productId: string | null
+): Promise<{ name: string; price: number | null; imageUrl: string | null }> {
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10_000);
+    let html = '';
+    try {
+      const res = await fetch(url, {
+        signal: controller.signal,
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.9',
+        },
+        redirect: 'follow',
+      });
+      if (res.ok) html = await res.text();
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    if (!html) return { name: 'Walmart Product', price: null, imageUrl: null };
+    return parseWalmartHtmlProduct(html, url, hostname, productId);
+  } catch {
+    return { name: 'Walmart Product', price: null, imageUrl: null };
+  }
+}
+
 function extractMetaContent(html: string, property: string): string | null {
   const re = new RegExp(
     `<meta[^>]+(?:property|name)=["']${property}["'][^>]+content=["']([^"']+)["']`,
@@ -614,6 +716,14 @@ export const handler = async (event: {
           }
         }
       }
+    } else if (isWalmartHost(parsed.hostname)) {
+      // --- Walmart path ---
+      const productId = extractWalmartProductId(resolvedUrl);
+      const canonical = productId
+        ? canonicalWalmartUrl(parsed.hostname, productId)
+        : resolvedUrl;
+      const walmart = await fetchWalmartProduct(canonical, parsed.hostname, productId);
+      result = { ...walmart, sourceUrl: canonical };
     } else {
       // --- Generic URL path ---
       const generic = await fetchGenericProduct(resolvedUrl);

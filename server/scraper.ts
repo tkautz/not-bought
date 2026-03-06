@@ -172,6 +172,33 @@ function parsePrice(html: string, doc: Document): number | null {
   return extractPriceFromRegex(html);
 }
 
+// --------------- Walmart helpers ---------------
+
+export function isWalmartUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return /^(www\.)?walmart\.(com|ca)$/i.test(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+function extractWalmartProductId(url: string): string | null {
+  const match = url.match(/\/ip\/(?:[^/]+\/)?(\d{5,15})(?:[?#]|$)/);
+  return match ? match[1] : null;
+}
+
+function cleanWalmartUrl(url: string): string {
+  const productId = extractWalmartProductId(url);
+  if (!productId) return url;
+  try {
+    const parsed = new URL(url);
+    return `https://${parsed.hostname}/ip/${productId}`;
+  } catch {
+    return url;
+  }
+}
+
 // --------------- ASIN helpers ---------------
 
 export function extractAsin(url: string): string | null {
@@ -244,6 +271,83 @@ function parseAmazonProduct(html: string, url: string): ProductData {
   return { name, price, imageUrl, sourceUrl: cleanAmazonUrl(url) };
 }
 
+// --------------- Walmart product parsing ---------------
+
+function extractWalmartPrice(html: string, doc: Document): number | null {
+  // JSON-LD first (Walmart has good structured data)
+  const jsonLdPrice = extractPriceFromJsonLd(html);
+  if (jsonLdPrice) return jsonLdPrice;
+
+  // Meta tags
+  const metaPrice = extractPriceFromMeta(doc);
+  if (metaPrice) return metaPrice;
+
+  // Walmart-specific selectors
+  const walmartSelectors = [
+    '[itemprop="price"]',
+    '[data-testid="price-wrap"] [data-automation="buybox-price"]',
+    'span[data-testid="price-value"]',
+    '.prod-PriceHero .Price-group',
+    '.price-characteristic',
+  ];
+  for (const sel of walmartSelectors) {
+    const el = doc.querySelector(sel);
+    if (el?.textContent) {
+      const m = el.textContent.match(/[\d,]+\.?\d*/);
+      if (m) {
+        const val = parseFloat(m[0].replace(/,/g, ''));
+        if (!isNaN(val) && val > 0) return val;
+      }
+    }
+    // Check content attribute for itemprop
+    if (el) {
+      const content = el.getAttribute('content');
+      if (content) {
+        const val = parseFloat(content);
+        if (!isNaN(val) && val > 0) return val;
+      }
+    }
+  }
+
+  // Regex fallback for Walmart's JS data
+  const regexPatterns = [
+    /"currentPrice"\s*:\s*([\d.]+)/,
+    /"price"\s*:\s*([\d.]+)/,
+    /"salePrice"\s*:\s*([\d.]+)/,
+  ];
+  for (const pattern of regexPatterns) {
+    const m = html.match(pattern);
+    if (m) {
+      const val = parseFloat(m[1]);
+      if (!isNaN(val) && val > 0 && val < 1000000) return val;
+    }
+  }
+
+  return null;
+}
+
+function parseWalmartProduct(html: string, url: string): ProductData {
+  const dom = new JSDOM(html);
+  const doc = dom.window.document;
+
+  const name =
+    doc.querySelector('meta[property="og:title"]')?.getAttribute('content') ||
+    doc.querySelector('[data-testid="product-title"]')?.textContent?.trim() ||
+    doc.querySelector('h1.prod-ProductTitle')?.textContent?.trim() ||
+    doc.querySelector('h1[itemprop="name"]')?.textContent?.trim() ||
+    doc.querySelector('title')?.textContent?.trim() ||
+    'Walmart Product';
+
+  const imageUrl =
+    doc.querySelector('meta[property="og:image"]')?.getAttribute('content') ||
+    doc.querySelector('meta[name="twitter:image"]')?.getAttribute('content') ||
+    null;
+
+  const price = extractWalmartPrice(html, doc);
+
+  return { name, price, imageUrl, sourceUrl: cleanWalmartUrl(url) };
+}
+
 // --------------- Generic product parsing ---------------
 
 function parseGenericProduct(html: string, url: string): ProductData {
@@ -274,6 +378,10 @@ export async function scrapeProduct(url: string): Promise<ProductData | null> {
 
   if (isAmazonUrl(url)) {
     return parseAmazonProduct(html, url);
+  }
+
+  if (isWalmartUrl(url)) {
+    return parseWalmartProduct(html, url);
   }
 
   return parseGenericProduct(html, url);

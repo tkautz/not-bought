@@ -36,6 +36,15 @@ export function isAmazonUrl(url: string): boolean {
   }
 }
 
+export function isWalmartUrl(url: string): boolean {
+  try {
+    const parsed = new URL(normalizeUrl(url));
+    return /^(www\.)?walmart\.(com|ca)$/i.test(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
 export function extractAsin(url: string): string | null {
   const patterns = [
     /\/dp\/([A-Z0-9]{10})/i,
@@ -48,6 +57,12 @@ export function extractAsin(url: string): string | null {
     if (match) return match[1];
   }
   return null;
+}
+
+export function extractWalmartProductId(url: string): string | null {
+  // Walmart URLs: /ip/product-name/123456789 or /ip/123456789
+  const match = url.match(/\/ip\/(?:[^/]+\/)?(\d{5,15})(?:[?#]|$)/);
+  return match ? match[1] : null;
 }
 
 export function getAsinImageUrl(asin: string): string {
@@ -66,6 +81,21 @@ export function cleanAmazonUrl(url: string): string | null {
     return `https://${parsed.hostname}/dp/${asin}`;
   } catch {
     return `https://www.amazon.com/dp/${asin}`;
+  }
+}
+
+export function cleanWalmartUrl(url: string): string | null {
+  const normalized = normalizeUrl(url);
+  if (!isWalmartUrl(normalized)) return null;
+
+  const productId = extractWalmartProductId(normalized);
+  if (!productId) return null;
+
+  try {
+    const parsed = new URL(normalized);
+    return `https://${parsed.hostname}/ip/${productId}`;
+  } catch {
+    return `https://www.walmart.com/ip/${productId}`;
   }
 }
 
@@ -134,6 +164,20 @@ async function fetchAmazonProduct(url: string): Promise<ProductInfo | null> {
 
 export { PLACEHOLDER_NAMES };
 
+// --------------- Walmart-specific ---------------
+
+async function fetchWalmartProduct(url: string): Promise<ProductInfo | null> {
+  const normalizedUrl = normalizeUrl(url);
+  const canonicalUrl = cleanWalmartUrl(normalizedUrl) || normalizedUrl;
+
+  const apiResult = await fetchProductFromApi(canonicalUrl);
+  if (apiResult) {
+    return { ...apiResult, sourceUrl: canonicalUrl };
+  }
+
+  return null;
+}
+
 // --------------- Main entry point ---------------
 
 export async function fetchProductInfo(url: string): Promise<ProductInfo | null> {
@@ -142,6 +186,11 @@ export async function fetchProductInfo(url: string): Promise<ProductInfo | null>
   // Amazon fast path (ASIN-specific handling)
   if (isAmazonUrl(normalizedUrl)) {
     return fetchAmazonProduct(normalizedUrl);
+  }
+
+  // Walmart path (URL canonicalization)
+  if (isWalmartUrl(normalizedUrl)) {
+    return fetchWalmartProduct(normalizedUrl);
   }
 
   // All URLs: fetch via backend API (server-side scraping)

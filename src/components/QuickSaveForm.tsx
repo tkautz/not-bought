@@ -3,10 +3,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Coins, Link, Loader2, X } from 'lucide-react';
+import { Coins, Link, Loader2, X, ImagePlus } from 'lucide-react';
 import { CATEGORIES, SavingsEntry } from '@/lib/types';
 import { getUniqueNotes } from '@/lib/storage';
 import { isProductUrl, isAmazonUrl, extractAsin, getAsinImageUrl, fetchProductInfo, PLACEHOLDER_NAMES } from '@/lib/product';
+import { compressImage } from '@/lib/image-utils';
 import { toast } from 'sonner';
 import { debounce } from '@/lib/utils';
 import RobotPiggyIcon from '@/components/RobotPiggyIcon';
@@ -27,6 +28,7 @@ export default function QuickSaveForm({ onSave }: Props) {
   const noteInputRef = useRef<HTMLInputElement>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
   const saveButtonRef = useRef<HTMLButtonElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const previousNotes = useMemo(() => getUniqueNotes(), []);
 
@@ -162,6 +164,20 @@ export default function QuickSaveForm({ onSave }: Props) {
   }, [productUrl, debouncedFetch]);
 
   const handleUrlPaste = async (e: React.ClipboardEvent<HTMLInputElement>) => {
+    // Check for image data in clipboard first
+    const items = e.clipboardData.items;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.startsWith('image/')) {
+        const file = items[i].getAsFile();
+        if (file) {
+          e.preventDefault();
+          handleImageFile(file);
+          return;
+        }
+      }
+    }
+
+    // Otherwise handle as URL paste
     const pastedText = e.clipboardData.getData('text').trim();
     if (!pastedText) return;
 
@@ -183,6 +199,24 @@ export default function QuickSaveForm({ onSave }: Props) {
   const clearProduct = () => {
     setProductUrl('');
     setProductImage(null);
+  };
+
+  const handleImageFile = async (file: File | Blob) => {
+    try {
+      const dataUrl = await compressImage(file);
+      setProductImage(dataUrl);
+      if (!category) setCategory('Shopping');
+      toast.success('Image added!');
+    } catch {
+      toast.warning('Could not process image.');
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) handleImageFile(file);
+    // Reset so the same file can be re-selected
+    e.target.value = '';
   };
 
   const handleSave = () => {
@@ -216,34 +250,58 @@ export default function QuickSaveForm({ onSave }: Props) {
             <span className="text-xs text-muted-foreground">One tiny decision, one bigger savings total.</span>
           </div>
         </div>
-        <div className="relative">
-          <Link className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Paste or type product link (optional)"
-            value={productUrl}
-            onChange={(e) => setProductUrl(e.target.value)}
-            onPaste={handleUrlPaste}
-            onBlur={handleUrlBlur}
-            className="pl-9 pr-9 h-10 text-sm"
-            disabled={fetching}
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Link className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Paste product link or image (optional)"
+              value={productUrl}
+              onChange={(e) => setProductUrl(e.target.value)}
+              onPaste={handleUrlPaste}
+              onBlur={handleUrlBlur}
+              className="pl-9 pr-9 h-10 text-sm"
+              disabled={fetching}
+            />
+            {fetching && (
+              <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-primary animate-spin" />
+            )}
+            {!fetching && productUrl && (
+              <button
+                type="button"
+                onClick={clearProduct}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleFileChange}
+            className="hidden"
           />
-          {fetching && (
-            <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-primary animate-spin" />
-          )}
-          {!fetching && productUrl && (
-            <button
-              type="button"
-              onClick={clearProduct}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="flex items-center justify-center h-10 w-10 rounded-md border border-input bg-background text-muted-foreground hover:text-foreground hover:bg-accent/10 transition-colors shrink-0"
+            title="Upload product image"
+          >
+            <ImagePlus className="h-4 w-4" />
+          </button>
         </div>
         {productImage && (
           <div className="flex items-center gap-3 p-2 bg-muted/30 rounded-lg">
             <img src={productImage} alt="" className="w-12 h-12 object-contain rounded" />
             <span className="text-xs text-muted-foreground truncate flex-1">Product image captured</span>
+            <button
+              type="button"
+              onClick={() => setProductImage(null)}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
         )}
         <div className="relative">
