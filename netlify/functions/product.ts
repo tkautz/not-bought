@@ -195,6 +195,12 @@ interface PaapiResult {
 
 type PaapiError = { errorCode: 'PAAPI_FORBIDDEN' | 'UPSTREAM_BLOCKED' };
 
+interface HtmlAmazonResult {
+  name: string;
+  price: number | null;
+  imageUrl: string | null;
+}
+
 async function fetchFromPaapi(
   asin: string,
   config: PaapiConfig
@@ -256,6 +262,126 @@ async function fetchFromPaapi(
     return { errorCode: 'UPSTREAM_BLOCKED' };
   } finally {
     clearTimeout(timeout);
+  }
+}
+
+// --------------- Amazon HTML fallback ---------------
+
+function parsePriceNumber(value: string | null | undefined): number | null {
+  if (!value) return null;
+  const normalized = value.replace(/[,\s]/g, '');
+  const matched = normalized.match(/\d+(?:\.\d+)?/);
+  if (!matched) return null;
+  const parsed = Number.parseFloat(matched[0]);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+function extractAmazonPriceFromJsonLd(html: string): number | null {
+  const jsonLdRegex = /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let match: RegExpExecArray | null;
+
+  while ((match = jsonLdRegex.exec(html)) !== null) {
+    try {
+      const parsed = JSON.parse(match[1]);
+      const items = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.['@graph'])
+          ? parsed['@graph']
+          : [parsed];
+
+      for (const item of items) {
+        if (!item || (item['@type'] !== 'Product' && item['@type'] !== 'AggregateOffer')) continue;
+
+        const offers = item.offers ?? item;
+        const offerList = Array.isArray(offers) ? offers : [offers];
+
+        for (const offer of offerList) {
+          const price =
+            parsePriceNumber(offer?.price) ||
+            parsePriceNumber(offer?.lowPrice) ||
+            parsePriceNumber(offer?.highPrice);
+          if (price != null) return price;
+        }
+      }
+    } catch {
+      // Continue checking other script blocks
+    }
+  }
+
+  return null;
+}
+
+function extractAmazonPriceFromSelectors(html: string): number | null {
+  const patterns = [
+    /id=["']priceblock_ourprice["'][^>]*>\s*([^<]+)/i,
+    /id=["']priceblock_dealprice["'][^>]*>\s*([^<]+)/i,
+    /id=["']price_inside_buybox["'][^>]*>\s*([^<]+)/i,
+    /class=["'][^"']*a-offscreen[^"']*["'][^>]*>\s*([^<]+)/i,
+    /"priceAmount"\s*:\s*"?([\d.,]+)/i,
+    /"corePriceToPay"[\s\S]*?"price"\s*:\s*"?([\d.,]+)/i,
+  ];
+
+  for (const pattern of patterns) {
+    const match = html.match(pattern);
+    const price = parsePriceNumber(match?.[1]);
+    if (price != null) return price;
+  }
+
+  return null;
+}
+
+function parseAmazonHtmlProduct(html: string, asin: string): HtmlAmazonResult {
+  const name =
+    extractMetaContent(html, 'og:title') ||
+    html.match(/id=["']productTitle["'][^>]*>\s*([^<]+?)\s*<\//i)?.[1]?.trim() ||
+    extractTitleTag(html) ||
+    'Unknown product';
+
+  const imageUrl =
+    extractMetaContent(html, 'og:image') ||
+    html.match(/id=["']landingImage["'][^>]+src=["']([^"']+)["']/i)?.[1] ||
+    html.match(/id=["']imgBlkFront["'][^>]+src=["']([^"']+)["']/i)?.[1] ||
+    null;
+
+  const price =
+    extractAmazonPriceFromJsonLd(html) ||
+    parsePriceNumber(extractMetaContent(html, 'og:price:amount')) ||
+    parsePriceNumber(extractMetaContent(html, 'product:price:amount')) ||
+    extractAmazonPriceFromSelectors(html);
+
+  return {
+    name,
+    price,
+    imageUrl: imageUrl || asinCdnImage(asin),
+  };
+}
+
+async function fetchAmazonProductHtml(url: string, asin: string): Promise<HtmlAmazonResult | null> {
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10_000);
+    let html = '';
+
+    try {
+      const res = await fetch(url, {
+        signal: controller.signal,
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.9',
+        },
+        redirect: 'follow',
+      });
+      if (res.ok) html = await res.text();
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    if (!html) return null;
+    return parseAmazonHtmlProduct(html, asin);
+  } catch {
+    return null;
   }
 }
 
@@ -417,30 +543,74 @@ export const handler = async (event: {
         const config = getPaapiConfig();
 
         if (!config) {
-          result = {
-            name: 'Unknown product',
-            price: null,
-            imageUrl: cdnImage,
-            sourceUrl: canonical,
-            errorCode: 'PAAPI_NOT_CONFIGURED',
-          };
-        } else {
-          const paapiResult = await fetchFromPaapi(asin, config);
-          if ('errorCode' in paapiResult) {
+          const htmlFallback = await fetchAmazonProductHtml(canonical, asin);
+          if (htmlFallback?.price != null) {
             result = {
-              name: 'Unknown product',
-              price: null,
-              imageUrl: cdnImage,
+              name: htmlFallback.name,
+              price: htmlFallback.price,
+              imageUrl: htmlFallback.imageUrl || cdnImage,
               sourceUrl: canonical,
-              errorCode: paapiResult.errorCode,
+              errorCode: 'PAAPI_NOT_CONFIGURED',
             };
           } else {
             result = {
-              name: paapiResult.name,
-              price: paapiResult.price,
-              imageUrl: paapiResult.imageUrl || cdnImage,
+              name: htmlFallback?.name || 'Unknown product',
+              price: null,
+              imageUrl: htmlFallback?.imageUrl || cdnImage,
               sourceUrl: canonical,
+              errorCode: 'PAAPI_NOT_CONFIGURED',
             };
+          }
+        } else {
+          const paapiResult = await fetchFromPaapi(asin, config);
+          if ('errorCode' in paapiResult) {
+            if (
+              paapiResult.errorCode === 'PAAPI_FORBIDDEN' ||
+              paapiResult.errorCode === 'UPSTREAM_BLOCKED'
+            ) {
+              const htmlFallback = await fetchAmazonProductHtml(canonical, asin);
+              result = {
+                name: htmlFallback?.name || 'Unknown product',
+                price: htmlFallback?.price ?? null,
+                imageUrl: htmlFallback?.imageUrl || cdnImage,
+                sourceUrl: canonical,
+                errorCode: paapiResult.errorCode,
+              };
+            } else {
+              result = {
+                name: 'Unknown product',
+                price: null,
+                imageUrl: cdnImage,
+                sourceUrl: canonical,
+                errorCode: paapiResult.errorCode,
+              };
+            }
+          } else {
+            if (paapiResult.price == null) {
+              const htmlFallback = await fetchAmazonProductHtml(canonical, asin);
+              if (htmlFallback?.price != null) {
+                result = {
+                  name: paapiResult.name || htmlFallback.name,
+                  price: htmlFallback.price,
+                  imageUrl: paapiResult.imageUrl || htmlFallback.imageUrl || cdnImage,
+                  sourceUrl: canonical,
+                };
+              } else {
+                result = {
+                  name: paapiResult.name,
+                  price: null,
+                  imageUrl: paapiResult.imageUrl || htmlFallback?.imageUrl || cdnImage,
+                  sourceUrl: canonical,
+                };
+              }
+            } else {
+              result = {
+                name: paapiResult.name,
+                price: paapiResult.price,
+                imageUrl: paapiResult.imageUrl || cdnImage,
+                sourceUrl: canonical,
+              };
+            }
           }
         }
       }
