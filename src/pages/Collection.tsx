@@ -81,9 +81,10 @@ export default function Collection() {
                   {entry.imageUrl ? (
                     <img
                       src={entry.imageUrl}
-                      alt={entry.productName || entry.note || 'Product'}
+                      alt={entry.productName || entry.note || 'Unknown product'}
                       className="w-full h-full object-contain p-2"
                       loading="lazy"
+                      decoding="async"
                     />
                   ) : (
                     <span className="text-5xl" role="img" aria-label={entry.category || 'item'}>
@@ -103,7 +104,7 @@ export default function Collection() {
                 </div>
                 <CardContent className="p-3 space-y-1">
                   <p className="text-sm font-medium text-foreground line-clamp-2 leading-tight">
-                    {entry.productName || entry.note || 'Unnamed item'}
+                    {entry.productName || entry.note || 'Unknown product'}
                   </p>
                   <p className="text-lg font-bold text-primary tracking-tight">{fmt(entry.amount)}</p>
                   <div className="flex items-center gap-2">

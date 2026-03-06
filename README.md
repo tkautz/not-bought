@@ -50,6 +50,23 @@ npm run dev
 - Click on "New codespace" to launch a new Codespace environment.
 - Edit files directly within the Codespace and commit and push your changes once you're done.
 
+## Amazon Product API (optional)
+
+To auto-fetch product names and prices when users paste or type Amazon URLs, you need
+[Amazon Product Advertising API v5](https://webservices.amazon.com/paapi5/documentation/) credentials.
+Set the following environment variables (or add them to a `.env` file in the project root):
+
+| Variable | Description |
+|---|---|
+| `AMAZON_PAAPI_ACCESS_KEY` | Your PA API access key |
+| `AMAZON_PAAPI_SECRET_KEY` | Your PA API secret key |
+| `AMAZON_PAAPI_PARTNER_TAG` | Your Amazon Associates partner tag (e.g. `mytag-20`) |
+| `AMAZON_PAAPI_REGION` | *(optional)* API region, defaults to `us-east-1` |
+| `AMAZON_PAAPI_HOST` | *(optional)* API host, defaults to `webservices.amazon.com` |
+
+Without these keys the app still works — it will show a fallback product image from Amazon's CDN
+and prompt the user to enter the product name and price manually.
+
 ## What technologies are used for this project?
 
 This project is built with:
