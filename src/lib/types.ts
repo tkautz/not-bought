@@ -35,3 +35,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
   currency: 'USD',
   projectionYears: [1, 5, 10],
 };
+
+export interface PersonalGoal {
+  title: string;
+  targetAmount: number;
+  description?: string;
+  imageUrl?: string;
+  productUrl?: string;
+  productName?: string;
+}

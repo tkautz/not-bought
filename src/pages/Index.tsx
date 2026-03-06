@@ -11,6 +11,7 @@ import ProjectionChart from '@/components/ProjectionChart';
 
 import RobotPiggyIcon from '@/components/RobotPiggyIcon';
 import CoinAnimation from '@/components/CoinAnimation';
+import GoalCard from '@/components/GoalCard';
 import { toast } from 'sonner';
 
 const encouragements = [
@@ -82,6 +83,7 @@ const Index = () => {
           </div>
         </header>
 
+        <GoalCard entries={entries} />
         <QuickSaveForm onSave={handleSave} />
         <SummaryCards entries={entries} />
 
