@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,6 +8,7 @@ import { CATEGORIES, SavingsEntry } from '@/lib/types';
 import { getUniqueNotes } from '@/lib/storage';
 import { isProductUrl, isAmazonUrl, extractAsin, getAsinImageUrl, fetchProductInfo, PLACEHOLDER_NAMES } from '@/lib/product';
 import { toast } from 'sonner';
+import { debounce } from '@/lib/utils';
 import RobotPiggyIcon from '@/components/RobotPiggyIcon';
 
 interface Props {
@@ -78,48 +79,104 @@ export default function QuickSaveForm({ onSave }: Props) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleUrlPaste = async (e: React.ClipboardEvent<HTMLInputElement>) => {
-    const pastedText = e.clipboardData.getData('text').trim();
-    if (!pastedText) return;
+  // Track whether the last URL change came from a paste (to skip debounce fetch)
+  const pastedRef = useRef(false);
+  // Track latest URL to avoid stale fetch responses overwriting state
+  const latestUrlRef = useRef('');
+  // Refs for current note/category so handleFetchProduct stays stable
+  const noteRef = useRef(note);
+  noteRef.current = note;
+  const categoryRef = useRef(category);
+  categoryRef.current = category;
 
-    e.preventDefault();
-    setProductUrl(pastedText);
-
-    if (!isProductUrl(pastedText)) return;
+  const handleFetchProduct = useCallback(async (url: string) => {
+    if (!isProductUrl(url)) return;
 
     // Amazon fast image: show immediately before any fetch
-    if (isAmazonUrl(pastedText)) {
-      const asin = extractAsin(pastedText);
+    if (isAmazonUrl(url)) {
+      const asin = extractAsin(url);
       if (asin) {
         setProductImage(getAsinImageUrl(asin));
       }
     }
 
+    latestUrlRef.current = url;
     setFetching(true);
     try {
-      const product = await fetchProductInfo(pastedText);
+      const product = await fetchProductInfo(url);
+      // Ignore stale responses
+      if (latestUrlRef.current !== url) return;
+
       if (product) {
         if (product.sourceUrl) setProductUrl(product.sourceUrl);
         if (product.price != null) setAmount(String(product.price));
         const hasRealName = product.name && !PLACEHOLDER_NAMES.has(product.name);
-        if (hasRealName) setNote(product.name);
+        if (hasRealName) {
+          setNote(product.name);
+        } else if (!noteRef.current) {
+          setNote('Unknown product');
+        }
         if (product.imageUrl) setProductImage(product.imageUrl);
-        if (!category) setCategory('Shopping');
+        if (!categoryRef.current) setCategory('Shopping');
 
         if (hasRealName && product.price != null) {
           toast.success('Product info loaded!');
         } else if (hasRealName && product.price == null) {
           toast.info('Price unavailable; enter manually.');
+        } else if (product.imageUrl) {
+          toast.warning('Could not fetch product info \u2014 enter name and price manually.');
         } else {
-          toast.info('Got product image. Enter name and price manually.');
+          toast.warning('Could not fetch product info \u2014 enter name and price manually.');
         }
       } else {
-        toast.warning('Could not fetch product info. Please enter details manually.');
+        toast.warning('Could not fetch product info \u2014 enter name and price manually.');
       }
     } catch {
-      toast.warning('Could not fetch product info. Please enter details manually.');
+      if (latestUrlRef.current === url) {
+        toast.warning('Could not fetch product info \u2014 enter name and price manually.');
+      }
     } finally {
-      setFetching(false);
+      if (latestUrlRef.current === url) {
+        setFetching(false);
+      }
+    }
+  }, []);
+
+  // Debounced fetch for typed URLs
+  const debouncedFetch = useMemo(
+    () => debounce((url: string) => handleFetchProduct(url), 500),
+    [handleFetchProduct],
+  );
+
+  // Watch productUrl changes and trigger debounced fetch for typed input
+  useEffect(() => {
+    if (pastedRef.current) {
+      pastedRef.current = false;
+      return;
+    }
+    const url = productUrl.trim();
+    if (url && isProductUrl(url)) {
+      debouncedFetch(url);
+    }
+    return () => debouncedFetch.cancel();
+  }, [productUrl, debouncedFetch]);
+
+  const handleUrlPaste = async (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pastedText = e.clipboardData.getData('text').trim();
+    if (!pastedText) return;
+
+    e.preventDefault();
+    pastedRef.current = true;
+    setProductUrl(pastedText);
+
+    await handleFetchProduct(pastedText);
+  };
+
+  const handleUrlBlur = () => {
+    const url = productUrl.trim();
+    if (url && isProductUrl(url) && !fetching) {
+      debouncedFetch.cancel();
+      handleFetchProduct(url);
     }
   };
 
@@ -162,10 +219,11 @@ export default function QuickSaveForm({ onSave }: Props) {
         <div className="relative">
           <Link className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Paste product link (optional)"
+            placeholder="Paste or type product link (optional)"
             value={productUrl}
             onChange={(e) => setProductUrl(e.target.value)}
             onPaste={handleUrlPaste}
+            onBlur={handleUrlBlur}
             className="pl-9 pr-9 h-10 text-sm"
             disabled={fetching}
           />
