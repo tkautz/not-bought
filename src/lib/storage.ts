@@ -1,4 +1,4 @@
-import { SavingsEntry, AppSettings, DEFAULT_SETTINGS } from './types';
+import { SavingsEntry, AppSettings, DEFAULT_SETTINGS, PersonalGoal } from './types';
 
 const ENTRIES_KEY = 'save-and-see-entries';
 const SETTINGS_KEY = 'notbought-settings';
@@ -63,4 +63,23 @@ export function getUniqueNotes(): Array<{ note: string; category?: string }> {
 
 export function exportEntriesAsJson(): string {
   return JSON.stringify(getEntries(), null, 2);
+}
+
+const GOAL_KEY = 'notbought-goal';
+
+export function getGoal(): PersonalGoal | null {
+  try {
+    const raw = localStorage.getItem(GOAL_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveGoal(goal: PersonalGoal): void {
+  localStorage.setItem(GOAL_KEY, JSON.stringify(goal));
+}
+
+export function clearGoal(): void {
+  localStorage.removeItem(GOAL_KEY);
 }
