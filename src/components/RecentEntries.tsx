@@ -1,12 +1,13 @@
 import { SavingsEntry } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { format } from 'date-fns';
-import { Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface Props {
   entries: SavingsEntry[];
   onDelete: (id: string) => void;
+  onEdit: (entry: SavingsEntry) => void;
 }
 
 const categoryColors: Record<string, string> = {
@@ -20,7 +21,7 @@ const categoryColors: Record<string, string> = {
   'Other': 'bg-gray-400',
 };
 
-export default function RecentEntries({ entries, onDelete }: Props) {
+export default function RecentEntries({ entries, onDelete, onEdit }: Props) {
   const recent = entries.slice(0, 10);
 
   if (recent.length === 0) {
@@ -71,10 +72,18 @@ export default function RecentEntries({ entries, onDelete }: Props) {
                 )}
               </div>
             </div>
-            <div className="flex items-center gap-2 ml-2">
-              <span className="text-xs text-muted-foreground whitespace-nowrap">
+            <div className="flex items-center gap-1 ml-2">
+              <span className="text-xs text-muted-foreground whitespace-nowrap mr-1">
                 {format(new Date(entry.createdAt), 'MMM d')}
               </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                onClick={() => onEdit(entry)}
+              >
+                <Pencil className="h-3 w-3" />
+              </Button>
               <Button
                 variant="ghost"
                 size="icon"

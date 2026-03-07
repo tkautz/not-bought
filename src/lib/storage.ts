@@ -25,6 +25,16 @@ export function deleteEntry(id: string): SavingsEntry[] {
   return entries;
 }
 
+export function updateEntry(id: string, updates: Partial<Omit<SavingsEntry, 'id' | 'createdAt'>>): SavingsEntry[] {
+  const entries = getEntries();
+  const index = entries.findIndex((e) => e.id === id);
+  if (index !== -1) {
+    entries[index] = { ...entries[index], ...updates };
+  }
+  localStorage.setItem(ENTRIES_KEY, JSON.stringify(entries));
+  return entries;
+}
+
 export function clearAllEntries(): void {
   localStorage.removeItem(ENTRIES_KEY);
 }

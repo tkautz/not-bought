@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 import { SavingsEntry } from '@/lib/types';
-import { getEntries, addEntry, deleteEntry } from '@/lib/storage';
+import { getEntries, addEntry, deleteEntry, updateEntry } from '@/lib/storage';
 import { milestoneMessage, totalSaved } from '@/lib/savings';
 import QuickSaveForm from '@/components/QuickSaveForm';
 import SummaryCards from '@/components/SummaryCards';
@@ -12,7 +12,9 @@ import ProjectionChart from '@/components/ProjectionChart';
 import RobotPiggyIcon from '@/components/RobotPiggyIcon';
 import CoinAnimation from '@/components/CoinAnimation';
 import GoalCard from '@/components/GoalCard';
+import EditEntryDialog from '@/components/EditEntryDialog';
 import { toast } from 'sonner';
+import { shareMilestone } from '@/lib/share';
 
 const encouragements = [
   "Every 'no' is a win. Here's proof.",
@@ -26,6 +28,7 @@ const Index = () => {
   const [entries, setEntries] = useState<SavingsEntry[]>(getEntries);
   const [animating, setAnimating] = useState(false);
   const [coinSource, setCoinSource] = useState<DOMRect | null>(null);
+  const [editingEntry, setEditingEntry] = useState<SavingsEntry | null>(null);
   const piggyRef = useRef<HTMLDivElement>(null);
 
   const tagline = encouragements[entries.length % encouragements.length];
@@ -51,7 +54,12 @@ const Index = () => {
     const total = totalSaved(updated);
     const milestone = milestoneMessage(total);
     if (milestone) {
-      toast.success(milestone);
+      toast.success(milestone, {
+        action: {
+          label: 'Share',
+          onClick: () => shareMilestone(total, updated.length),
+        },
+      });
     } else {
       toast.success('Saved! You resisted the urge.');
     }
@@ -66,6 +74,13 @@ const Index = () => {
     const updated = deleteEntry(id);
     setEntries(updated);
     toast('Entry removed');
+  }, []);
+
+  const handleEdit = useCallback((id: string, updates: Partial<Omit<SavingsEntry, 'id' | 'createdAt'>>) => {
+    const updated = updateEntry(id, updates);
+    setEntries(updated);
+    setEditingEntry(null);
+    toast.success('Entry updated');
   }, []);
 
   return (
@@ -90,8 +105,15 @@ const Index = () => {
         <SavingsChart entries={entries} />
         <ProjectionCard entries={entries} />
         <ProjectionChart entries={entries} />
-        <RecentEntries entries={entries} onDelete={handleDelete} />
+        <RecentEntries entries={entries} onDelete={handleDelete} onEdit={setEditingEntry} />
       </div>
+
+      <EditEntryDialog
+        entry={editingEntry}
+        open={!!editingEntry}
+        onOpenChange={(open) => { if (!open) setEditingEntry(null); }}
+        onSave={handleEdit}
+      />
 
       {animating && coinSource && piggyRef.current && (
         <CoinAnimation

@@ -2,7 +2,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { SavingsEntry } from '@/lib/types';
 import { totalSaved, savedSince, savedToday, currentStreak, lumpSumGrowth } from '@/lib/savings';
 import { getSettings } from '@/lib/storage';
-import { DollarSign, Calendar, TrendingUp, Flame, Clock, Wallet } from 'lucide-react';
+import { DollarSign, Calendar, TrendingUp, Flame, Clock, Wallet, Share2 } from 'lucide-react';
+import { shareMilestone } from '@/lib/share';
 
 interface Props {
   entries: SavingsEntry[];
@@ -45,7 +46,16 @@ export default function SummaryCards({ entries }: Props) {
                 }`}>
                   <Icon className={`h-3 w-3 ${isTotal ? 'text-primary' : 'text-primary'}`} />
                 </div>
-                <span className="text-xs font-medium tracking-wide uppercase">{label}</span>
+                <span className="text-xs font-medium tracking-wide uppercase flex-1">{label}</span>
+                {isTotal && totalSaved(entries) > 0 && (
+                  <button
+                    onClick={() => shareMilestone(totalSaved(entries), entries.length)}
+                    className="text-muted-foreground hover:text-primary transition-colors"
+                    title="Share your savings"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
               <p className="text-2xl font-bold text-foreground tracking-tight">{fn(entries)}</p>
             </CardContent>
