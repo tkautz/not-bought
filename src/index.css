@@ -58,7 +58,7 @@
     --background: 165 25% 5%;
     --foreground: 150 15% 92%;
 
-    --card: 165 22% 9%;
+    --card: 165 22% 12%;
     --card-foreground: 150 15% 92%;
 
     --popover: 165 22% 9%;
@@ -79,8 +79,8 @@
     --destructive: 0 62% 42%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 160 12% 16%;
-    --input: 160 12% 16%;
+    --border: 160 12% 20%;
+    --input: 160 12% 18%;
     --ring: 162 58% 45%;
 
     --chart-1: 162 58% 45%;
