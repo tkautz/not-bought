@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AppSettings } from '@/lib/types';
-import { getSettings, saveSettings, clearAllEntries, exportEntriesAsJson } from '@/lib/storage';
+import { AppSettings, SavingsEntry } from '@/lib/types';
+import { getSettings, saveSettings, clearAllEntries, exportEntriesAsJson, getEntries, addEntry } from '@/lib/storage';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,16 +20,46 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { ArrowLeft, Download, Trash2, Moon, TrendingUp, Target } from 'lucide-react';
+import { ArrowLeft, Download, Upload, Trash2, Moon, TrendingUp, Target, Globe, Shield, Info, Bell, Repeat, Trophy, Plus, X } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import RobotPiggyIcon from '@/components/RobotPiggyIcon';
+import { CURRENCIES } from '@/lib/currency';
+import {
+  isNotificationsSupported,
+  isNotificationsEnabled,
+  setNotificationsEnabled,
+  requestNotificationPermission,
+  getNotificationTime,
+  setNotificationTime,
+} from '@/lib/notifications';
+import {
+  RecurringItem,
+  getRecurringItems,
+  addRecurringItem,
+  deleteRecurringItem,
+} from '@/lib/recurring';
+import { CATEGORIES } from '@/lib/types';
+import { getUnlockedCount, getTotalCount } from '@/lib/achievements';
+import { formatCurrencyCompact } from '@/lib/currency';
 
 export default function Settings() {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
   const [settings, setSettings] = useState<AppSettings>(getSettings);
   const [hasChanges, setHasChanges] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [notificationsOn, setNotificationsOn] = useState(isNotificationsEnabled);
+  const [notifTime, setNotifTime] = useState(getNotificationTime);
+  const [recurringItems, setRecurringItems] = useState<RecurringItem[]>(getRecurringItems);
+  const [showAddRecurring, setShowAddRecurring] = useState(false);
+  const [newRecurringName, setNewRecurringName] = useState('');
+  const [newRecurringAmount, setNewRecurringAmount] = useState('');
+  const [newRecurringFrequency, setNewRecurringFrequency] = useState<'daily' | 'weekly' | 'monthly'>('monthly');
+  const [newRecurringCategory, setNewRecurringCategory] = useState('');
+  const entries = getEntries();
+  const unlockedCount = getUnlockedCount(entries);
+  const totalCount = getTotalCount();
 
   const update = (partial: Partial<AppSettings>) => {
     setSettings((prev) => ({ ...prev, ...partial }));
@@ -53,9 +84,104 @@ export default function Settings() {
     toast.success('Data exported');
   };
 
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const data = JSON.parse(event.target?.result as string);
+        if (!Array.isArray(data)) {
+          toast.error('Invalid file: expected an array of entries');
+          return;
+        }
+
+        // Validate entries have required fields
+        const valid = data.every(
+          (entry: unknown) =>
+            typeof entry === 'object' &&
+            entry !== null &&
+            'id' in entry &&
+            'amount' in entry &&
+            'createdAt' in entry
+        );
+
+        if (!valid) {
+          toast.error('Invalid file: entries missing required fields (id, amount, createdAt)');
+          return;
+        }
+
+        const existingIds = new Set(getEntries().map((e) => e.id));
+        let imported = 0;
+
+        for (const entry of data as SavingsEntry[]) {
+          if (!existingIds.has(entry.id)) {
+            addEntry(entry);
+            imported++;
+          }
+        }
+
+        toast.success(`Imported ${imported} new entries (${data.length - imported} duplicates skipped)`);
+      } catch {
+        toast.error('Could not parse file. Make sure it is a valid NotBought JSON export.');
+      }
+    };
+    reader.readAsText(file);
+    // Reset so the same file can be re-selected
+    e.target.value = '';
+  };
+
   const handleClearAll = () => {
     clearAllEntries();
     toast.success('All data cleared');
+  };
+
+  const handleToggleNotifications = async (enabled: boolean) => {
+    if (enabled) {
+      const granted = await requestNotificationPermission();
+      if (!granted) {
+        toast.error('Notification permission denied. Enable it in your browser settings.');
+        return;
+      }
+    }
+    setNotificationsEnabled(enabled);
+    setNotificationsOn(enabled);
+    toast.success(enabled ? 'Daily reminders enabled' : 'Reminders disabled');
+  };
+
+  const handleNotifTimeChange = (time: string) => {
+    setNotifTime(time);
+    setNotificationTime(time);
+  };
+
+  const handleAddRecurring = () => {
+    const amount = parseFloat(newRecurringAmount);
+    if (!newRecurringName.trim() || !amount || amount <= 0) {
+      toast.error('Enter a name and amount');
+      return;
+    }
+    const item: RecurringItem = {
+      id: crypto.randomUUID(),
+      name: newRecurringName.trim(),
+      amount,
+      category: newRecurringCategory || undefined,
+      frequency: newRecurringFrequency,
+      createdAt: new Date().toISOString(),
+    };
+    const updated = addRecurringItem(item);
+    setRecurringItems(updated);
+    setNewRecurringName('');
+    setNewRecurringAmount('');
+    setNewRecurringCategory('');
+    setShowAddRecurring(false);
+    toast.success('Recurring saving added');
+  };
+
+  const handleDeleteRecurring = (id: string) => {
+    const updated = deleteRecurringItem(id);
+    setRecurringItems(updated);
+    toast('Recurring item removed');
   };
 
   const updateProjectionYear = (index: number, value: string) => {
@@ -78,6 +204,30 @@ export default function Settings() {
             <h1 className="text-2xl font-bold text-foreground tracking-tight">Settings</h1>
           </div>
         </header>
+
+        {/* Currency */}
+        <Card className="border-border/50 card-elevated">
+          <CardHeader className="pb-2 px-4 pt-4">
+            <div className="flex items-center gap-2">
+              <Globe className="h-4 w-4 text-primary" />
+              <CardTitle className="text-base font-semibold">Currency</CardTitle>
+            </div>
+          </CardHeader>
+          <CardContent className="px-4 pb-4">
+            <Select value={settings.currency} onValueChange={(v) => update({ currency: v })}>
+              <SelectTrigger className="h-10">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CURRENCIES.map((c) => (
+                  <SelectItem key={c.code} value={c.code}>
+                    {c.symbol} {c.code} — {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </CardContent>
+        </Card>
 
         {/* Investment Assumptions */}
         <Card className="border-border/50 card-elevated">
@@ -158,6 +308,135 @@ export default function Settings() {
           </CardContent>
         </Card>
 
+        {/* Recurring Savings */}
+        <Card className="border-border/50 card-elevated">
+          <CardHeader className="pb-2 px-4 pt-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Repeat className="h-4 w-4 text-primary" />
+                <CardTitle className="text-base font-semibold">Recurring Savings</CardTitle>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => setShowAddRecurring(!showAddRecurring)}
+              >
+                {showAddRecurring ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="px-4 pb-4 space-y-3">
+            <p className="text-[10px] text-muted-foreground">
+              Track subscriptions you cancelled or recurring purchases you stopped
+            </p>
+
+            {showAddRecurring && (
+              <div className="space-y-2 p-3 bg-muted/30 rounded-lg">
+                <Input
+                  placeholder="What did you cancel? (e.g., Netflix)"
+                  value={newRecurringName}
+                  onChange={(e) => setNewRecurringName(e.target.value)}
+                  className="h-9 text-sm"
+                />
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  placeholder="Amount"
+                  value={newRecurringAmount}
+                  onChange={(e) => setNewRecurringAmount(e.target.value)}
+                  className="h-9 text-sm"
+                />
+                <div className="flex gap-2">
+                  <Select value={newRecurringFrequency} onValueChange={(v) => setNewRecurringFrequency(v as 'daily' | 'weekly' | 'monthly')}>
+                    <SelectTrigger className="h-9 text-xs flex-1">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="daily">Daily</SelectItem>
+                      <SelectItem value="weekly">Weekly</SelectItem>
+                      <SelectItem value="monthly">Monthly</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Select value={newRecurringCategory} onValueChange={setNewRecurringCategory}>
+                    <SelectTrigger className="h-9 text-xs flex-1">
+                      <SelectValue placeholder="Category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CATEGORIES.map((c) => (
+                        <SelectItem key={c} value={c}>{c}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button onClick={handleAddRecurring} className="w-full h-9 text-sm">
+                  Add Recurring Saving
+                </Button>
+              </div>
+            )}
+
+            {recurringItems.length === 0 && !showAddRecurring && (
+              <p className="text-xs text-muted-foreground text-center py-2">
+                No recurring savings yet
+              </p>
+            )}
+
+            {recurringItems.map((item) => (
+              <div key={item.id} className="flex items-center justify-between py-2 border-b border-border/30 last:border-0">
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">{item.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {formatCurrencyCompact(item.amount)} / {item.frequency}
+                  </p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 text-muted-foreground hover:text-destructive shrink-0"
+                  onClick={() => handleDeleteRecurring(item.id)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        {/* Notifications */}
+        {isNotificationsSupported() && (
+          <Card className="border-border/50 card-elevated">
+            <CardHeader className="pb-2 px-4 pt-4">
+              <div className="flex items-center gap-2">
+                <Bell className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-base font-semibold">Reminders</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="px-4 pb-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-sm">Daily Reminder</Label>
+                  <p className="text-[10px] text-muted-foreground">Get reminded to log your savings</p>
+                </div>
+                <Switch
+                  checked={notificationsOn}
+                  onCheckedChange={handleToggleNotifications}
+                />
+              </div>
+              {notificationsOn && (
+                <div className="flex items-center gap-2">
+                  <Label className="text-sm flex-1">Reminder Time</Label>
+                  <Input
+                    type="time"
+                    value={notifTime}
+                    onChange={(e) => handleNotifTimeChange(e.target.value)}
+                    className="h-9 w-32 text-sm"
+                  />
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
         {/* Appearance */}
         <Card className="border-border/50 card-elevated">
           <CardHeader className="pb-2 px-4 pt-4">
@@ -194,6 +473,18 @@ export default function Settings() {
               Export Data as JSON
             </Button>
 
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              onChange={handleImport}
+              className="hidden"
+            />
+            <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="w-full">
+              <Upload className="h-4 w-4 mr-2" />
+              Import Data from JSON
+            </Button>
+
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="destructive" className="w-full">
@@ -217,6 +508,42 @@ export default function Settings() {
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
+          </CardContent>
+        </Card>
+
+        {/* About & Legal */}
+        <Card className="border-border/50 card-elevated">
+          <CardContent className="px-4 py-4 space-y-1">
+            <button
+              onClick={() => navigate('/achievements')}
+              className="w-full flex items-center gap-3 py-2.5 text-left hover:bg-muted/30 rounded-md px-2 -mx-2 transition-colors"
+            >
+              <Trophy className="h-4 w-4 text-accent shrink-0" />
+              <span className="text-sm font-medium text-foreground flex-1">
+                Achievements
+                <span className="text-xs text-muted-foreground ml-2">{unlockedCount}/{totalCount}</span>
+              </span>
+              <ArrowLeft className="h-3.5 w-3.5 text-muted-foreground rotate-180" />
+            </button>
+
+            <div className="border-t border-border/30" />
+
+            <button
+              onClick={() => navigate('/privacy')}
+              className="w-full flex items-center gap-3 py-2.5 text-left hover:bg-muted/30 rounded-md px-2 -mx-2 transition-colors"
+            >
+              <Shield className="h-4 w-4 text-muted-foreground shrink-0" />
+              <span className="text-sm font-medium text-foreground flex-1">Privacy Policy</span>
+              <ArrowLeft className="h-3.5 w-3.5 text-muted-foreground rotate-180" />
+            </button>
+            <button
+              onClick={() => navigate('/about')}
+              className="w-full flex items-center gap-3 py-2.5 text-left hover:bg-muted/30 rounded-md px-2 -mx-2 transition-colors"
+            >
+              <Info className="h-4 w-4 text-muted-foreground shrink-0" />
+              <span className="text-sm font-medium text-foreground flex-1">About NotBought</span>
+              <ArrowLeft className="h-3.5 w-3.5 text-muted-foreground rotate-180" />
+            </button>
           </CardContent>
         </Card>
 

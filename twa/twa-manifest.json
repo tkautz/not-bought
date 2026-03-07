@@ -1,0 +1,35 @@
+{
+  "packageId": "app.notbought.twa",
+  "host": "notbought.app",
+  "name": "NotBought",
+  "launcherName": "NotBought",
+  "display": "standalone",
+  "themeColor": "#238C6E",
+  "themeColorDark": "#0d1f1a",
+  "navigationColor": "#238C6E",
+  "navigationColorDark": "#0d1f1a",
+  "navigationDividerColor": "#238C6E",
+  "navigationDividerColorDark": "#0d1f1a",
+  "backgroundColor": "#f5f9f7",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "/icons/icon-512.png",
+  "maskableIconUrl": "/icons/icon-maskable-512.png",
+  "shortcuts": [],
+  "signingKey": {
+    "path": "TODO: path to your .keystore file",
+    "alias": "TODO: key alias"
+  },
+  "appVersionCode": 1,
+  "appVersionName": "1.0.0",
+  "splashScreenFadeOutDuration": 300,
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "orientation": "portrait",
+  "fingerprints": [
+    {
+      "value": "TODO:REPLACE_WITH_YOUR_SHA256_CERTIFICATE_FINGERPRINT",
+      "comment": "Generate with: keytool -list -v -keystore your.keystore | grep SHA256"
+    }
+  ]
+}

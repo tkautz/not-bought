@@ -1,10 +1,11 @@
 import { useNavigate } from 'react-router-dom';
 import { SavingsEntry } from '@/lib/types';
-import { getGoal, getSettings } from '@/lib/storage';
+import { getGoal } from '@/lib/storage';
 import { totalSaved } from '@/lib/savings';
 import { Card, CardContent } from '@/components/ui/card';
 import { Target, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { formatCurrency } from '@/lib/currency';
 
 interface GoalCardProps {
   entries: SavingsEntry[];
@@ -13,12 +14,8 @@ interface GoalCardProps {
 export default function GoalCard({ entries }: GoalCardProps) {
   const navigate = useNavigate();
   const goal = getGoal();
-  const settings = getSettings();
 
-  const currencySymbol = settings.currency === 'USD' ? '$' : settings.currency + ' ';
-
-  const fmt = (n: number) =>
-    `${currencySymbol}${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const fmt = (n: number) => formatCurrency(n);
 
   // --- No goal set ---
   if (!goal) {

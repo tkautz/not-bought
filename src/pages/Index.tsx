@@ -13,8 +13,14 @@ import RobotPiggyIcon from '@/components/RobotPiggyIcon';
 import CoinAnimation from '@/components/CoinAnimation';
 import GoalCard from '@/components/GoalCard';
 import EditEntryDialog from '@/components/EditEntryDialog';
+import OnboardingOverlay, { hasCompletedOnboarding } from '@/components/OnboardingOverlay';
 import { toast } from 'sonner';
 import { shareMilestone } from '@/lib/share';
+import { vibrateSuccess, vibrateDelete, vibrateMilestone } from '@/lib/haptics';
+import { checkNewAchievements, getUnlockedCount, getTotalCount } from '@/lib/achievements';
+import { processRecurringItems } from '@/lib/recurring';
+import { scheduleReminder } from '@/lib/notifications';
+import { useNavigate } from 'react-router-dom';
 
 const encouragements = [
   "Every 'no' is a win. Here's proof.",
@@ -25,10 +31,21 @@ const encouragements = [
 ];
 
 const Index = () => {
-  const [entries, setEntries] = useState<SavingsEntry[]>(getEntries);
+  const navigate = useNavigate();
+  const [entries, setEntries] = useState<SavingsEntry[]>(() => {
+    // Process recurring items on app load
+    const recurring = processRecurringItems();
+    if (recurring.length > 0) {
+      toast.info(`${recurring.length} recurring saving${recurring.length > 1 ? 's' : ''} added`);
+    }
+    // Schedule notification reminders
+    scheduleReminder();
+    return getEntries();
+  });
   const [animating, setAnimating] = useState(false);
   const [coinSource, setCoinSource] = useState<DOMRect | null>(null);
   const [editingEntry, setEditingEntry] = useState<SavingsEntry | null>(null);
+  const [showOnboarding, setShowOnboarding] = useState(!hasCompletedOnboarding());
   const piggyRef = useRef<HTMLDivElement>(null);
 
   const tagline = encouragements[entries.length % encouragements.length];
@@ -36,7 +53,6 @@ const Index = () => {
   const handleSave = useCallback((entry: SavingsEntry, buttonRect?: DOMRect) => {
     // Trigger coin animation
     if (buttonRect && piggyRef.current) {
-      const targetRect = piggyRef.current.getBoundingClientRect();
       setCoinSource(buttonRect);
       setAnimating(true);
 
@@ -49,11 +65,14 @@ const Index = () => {
       }, 400);
     }
 
+    vibrateSuccess();
+
     const updated = addEntry(entry);
     setEntries(updated);
     const total = totalSaved(updated);
     const milestone = milestoneMessage(total);
     if (milestone) {
+      vibrateMilestone();
       toast.success(milestone, {
         action: {
           label: 'Share',
@@ -63,7 +82,21 @@ const Index = () => {
     } else {
       toast.success('Saved! You resisted the urge.');
     }
-  }, []);
+
+    // Check for new achievements
+    const newAchievements = checkNewAchievements(updated);
+    for (const achievement of newAchievements) {
+      setTimeout(() => {
+        toast.success(`${achievement.icon} ${achievement.title}`, {
+          description: achievement.description,
+          action: {
+            label: 'View All',
+            onClick: () => navigate('/achievements'),
+          },
+        });
+      }, 1500);
+    }
+  }, [navigate]);
 
   const handleAnimationComplete = useCallback(() => {
     setAnimating(false);
@@ -71,9 +104,24 @@ const Index = () => {
   }, []);
 
   const handleDelete = useCallback((id: string) => {
+    // Find the entry before deleting for undo
+    const entryToDelete = getEntries().find((e) => e.id === id);
     const updated = deleteEntry(id);
     setEntries(updated);
-    toast('Entry removed');
+    vibrateDelete();
+
+    toast('Entry removed', {
+      action: entryToDelete
+        ? {
+            label: 'Undo',
+            onClick: () => {
+              const restored = addEntry(entryToDelete);
+              setEntries(restored);
+              toast.success('Entry restored');
+            },
+          }
+        : undefined,
+    });
   }, []);
 
   const handleEdit = useCallback((id: string, updates: Partial<Omit<SavingsEntry, 'id' | 'createdAt'>>) => {
@@ -85,6 +133,10 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      {showOnboarding && (
+        <OnboardingOverlay onComplete={() => setShowOnboarding(false)} />
+      )}
+
       <div className="max-w-md mx-auto px-4 py-6 space-y-5 pb-20">
         <header className="flex items-center gap-4 pt-2 pb-1">
           <RobotPiggyIcon ref={piggyRef} className="shrink-0" />
@@ -100,11 +152,18 @@ const Index = () => {
 
         <GoalCard entries={entries} />
         <QuickSaveForm onSave={handleSave} />
-        <SummaryCards entries={entries} />
 
-        <SavingsChart entries={entries} />
+        <div aria-live="polite" aria-atomic="true">
+          <SummaryCards entries={entries} />
+        </div>
+
+        <div role="img" aria-label="Bar chart showing daily savings over the last 14 days">
+          <SavingsChart entries={entries} />
+        </div>
         <ProjectionCard entries={entries} />
-        <ProjectionChart entries={entries} />
+        <div role="img" aria-label="Area chart projecting future savings growth if invested">
+          <ProjectionChart entries={entries} />
+        </div>
         <RecentEntries entries={entries} onDelete={handleDelete} onEdit={setEditingEntry} />
       </div>
 

@@ -6,7 +6,10 @@ import { fetchFromAmazonApi, isAmazonApiConfigured } from './amazon-api.js';
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-app.use(cors({ origin: ['http://localhost:8080', 'http://127.0.0.1:8080'] }));
+const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',').map((o) => o.trim())
+  : ['http://localhost:8080', 'http://127.0.0.1:8080'];
+app.use(cors({ origin: ALLOWED_ORIGINS }));
 
 app.get('/api/product', async (req, res) => {
   const url = req.query.url as string;

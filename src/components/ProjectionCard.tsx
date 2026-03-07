@@ -3,13 +3,14 @@ import { projection } from '@/lib/savings';
 import { getSettings } from '@/lib/storage';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Rocket } from 'lucide-react';
+import { formatCurrencyCompact } from '@/lib/currency';
 
 interface Props {
   entries: SavingsEntry[];
 }
 
 function fmt(n: number) {
-  return n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  return formatCurrencyCompact(n);
 }
 
 export default function ProjectionCard({ entries }: Props) {
