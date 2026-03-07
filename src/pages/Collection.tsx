@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { ArrowLeft, ExternalLink, ShoppingBag, PackageOpen, Search, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, ExternalLink, ShoppingBag, PackageOpen, Search, Pencil, Trash2, Share2, Star } from 'lucide-react';
+import SharePreviewSheet from '@/components/SharePreviewSheet';
 import RobotPiggyIcon from '@/components/RobotPiggyIcon';
 import EditEntryDialog from '@/components/EditEntryDialog';
 import { format } from 'date-fns';
@@ -50,6 +51,12 @@ export default function Collection() {
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
   const [editingEntry, setEditingEntry] = useState<SavingsEntry | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [sharingEntry, setSharingEntry] = useState<SavingsEntry | null>(null);
+
+  const biggestWins = useMemo(() => {
+    if (entries.length < 3) return [];
+    return [...entries].sort((a, b) => b.amount - a.amount).slice(0, 3);
+  }, [entries]);
 
   const filteredEntries = useMemo(() => {
     let result = entries;
@@ -187,6 +194,117 @@ export default function Collection() {
               </Button>
             </CardContent>
           </Card>
+        ) : biggestWins.length >= 3 && !hasFilters ? (
+          <>
+            {/* Biggest Wins */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Star className="h-4 w-4 text-accent" />
+                <h2 className="text-sm font-semibold text-foreground">Biggest Wins</h2>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {biggestWins.map((entry) => (
+                  <Card key={entry.id} className="card-elevated border-accent/20 bg-accent/5 overflow-hidden">
+                    <div className="aspect-square bg-muted/30 relative flex items-center justify-center">
+                      {entry.imageUrl ? (
+                        <img
+                          src={entry.imageUrl}
+                          alt={entry.productName || entry.note || ''}
+                          className="w-full h-full object-contain p-1"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <span className="text-3xl" role="img" aria-label={entry.category || 'item'}>
+                          {CATEGORY_ICONS[entry.category || 'Other'] || CATEGORY_ICONS['Other']}
+                        </span>
+                      )}
+                    </div>
+                    <CardContent className="p-2">
+                      <p className="text-xs font-medium text-foreground line-clamp-1">
+                        {entry.productName || entry.note || 'Unknown'}
+                      </p>
+                      <p className="text-sm font-bold text-accent">{fmt(entry.amount)}</p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+
+            {/* All items grid */}
+            <div className="grid grid-cols-2 gap-3">
+              {filteredEntries.map((entry) => (
+                <Card key={entry.id} className="card-elevated card-hover border-border/50 overflow-hidden">
+                  <div className="aspect-square bg-muted/30 relative flex items-center justify-center">
+                    {entry.imageUrl ? (
+                      <img
+                        src={entry.imageUrl}
+                        alt={entry.productName || entry.note || 'Unknown product'}
+                        className="w-full h-full object-contain p-2"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <span className="text-5xl" role="img" aria-label={entry.category || 'item'}>
+                        {CATEGORY_ICONS[entry.category || 'Other'] || CATEGORY_ICONS['Other']}
+                      </span>
+                    )}
+                    {entry.productUrl && (
+                      <a
+                        href={entry.productUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="absolute top-2 right-2 h-7 w-7 rounded-full bg-card/80 backdrop-blur-sm flex items-center justify-center hover:bg-card transition-colors border border-border/50"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
+                      </a>
+                    )}
+                  </div>
+                  <CardContent className="p-3 space-y-1">
+                    <p className="text-sm font-medium text-foreground line-clamp-2 leading-tight">
+                      {entry.productName || entry.note || 'Unknown product'}
+                    </p>
+                    <p className="text-lg font-bold text-primary tracking-tight">{fmt(entry.amount)}</p>
+                    <div className="flex items-center gap-2">
+                      {entry.category && (
+                        <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${CATEGORY_COLORS[entry.category] || CATEGORY_COLORS['Other']}`}>
+                          {entry.category}
+                        </span>
+                      )}
+                      <span className="text-[10px] text-muted-foreground">
+                        {format(new Date(entry.createdAt), 'MMM d, yyyy')}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-end gap-0.5 pt-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9 text-muted-foreground hover:text-primary"
+                        onClick={() => setSharingEntry(entry)}
+                      >
+                        <Share2 className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9 text-muted-foreground hover:text-foreground"
+                        onClick={() => setEditingEntry(entry)}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9 text-muted-foreground hover:text-destructive"
+                        onClick={() => setDeletingId(entry.id)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </>
         ) : filteredEntries.length === 0 ? (
           <Card className="card-elevated border-border/50">
             <CardContent className="pt-8 pb-8 flex flex-col items-center text-center gap-3">
@@ -247,6 +365,14 @@ export default function Collection() {
                     <Button
                       variant="ghost"
                       size="icon"
+                      className="h-9 w-9 text-muted-foreground hover:text-primary"
+                      onClick={() => setSharingEntry(entry)}
+                    >
+                      <Share2 className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
                       className="h-9 w-9 text-muted-foreground hover:text-foreground"
                       onClick={() => setEditingEntry(entry)}
                     >
@@ -267,6 +393,13 @@ export default function Collection() {
           </div>
         )}
       </div>
+
+      <SharePreviewSheet
+        open={!!sharingEntry}
+        onClose={() => setSharingEntry(null)}
+        entries={entries}
+        entry={sharingEntry || undefined}
+      />
 
       <EditEntryDialog
         entry={editingEntry}

@@ -27,6 +27,7 @@ export interface AppSettings {
   inflationRate: number;
   currency: string;
   projectionYears: [number, number, number];
+  hourlyWage?: number;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {

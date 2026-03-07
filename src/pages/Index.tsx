@@ -1,7 +1,7 @@
 import { useState, useCallback, useRef } from 'react';
 import { SavingsEntry } from '@/lib/types';
 import { getEntries, addEntry, deleteEntry, updateEntry, getGoal, clearGoal, addCompletedGoal } from '@/lib/storage';
-import { milestoneMessage, totalSaved } from '@/lib/savings';
+import { milestoneMessage, totalSaved, currentStreak } from '@/lib/savings';
 import QuickSaveForm from '@/components/QuickSaveForm';
 import SummaryCards from '@/components/SummaryCards';
 import SavingsChart from '@/components/SavingsChart';
@@ -14,13 +14,19 @@ import CoinAnimation from '@/components/CoinAnimation';
 import GoalCard from '@/components/GoalCard';
 import EditEntryDialog from '@/components/EditEntryDialog';
 import OnboardingOverlay, { hasCompletedOnboarding } from '@/components/OnboardingOverlay';
+import ConfettiCelebration from '@/components/ConfettiCelebration';
+import WeeklyRecap from '@/components/WeeklyRecap';
+import SharePreviewSheet from '@/components/SharePreviewSheet';
 import { toast } from 'sonner';
 import { shareMilestone } from '@/lib/share';
 import { vibrateSuccess, vibrateDelete, vibrateMilestone } from '@/lib/haptics';
-import { checkNewAchievements, getUnlockedCount, getTotalCount } from '@/lib/achievements';
+import { checkNewAchievements } from '@/lib/achievements';
 import { processRecurringItems } from '@/lib/recurring';
 import { scheduleReminder } from '@/lib/notifications';
 import { useNavigate } from 'react-router-dom';
+import { getRewardMessage } from '@/lib/rewards';
+import { getEquivalence } from '@/lib/equivalences';
+import { checkTierUp, getTierProgress } from '@/lib/saver-tiers';
 
 const encouragements = [
   "Every 'no' is a win. Here's proof.",
@@ -47,8 +53,12 @@ const Index = () => {
   const [coinSource, setCoinSource] = useState<DOMRect | null>(null);
   const [editingEntry, setEditingEntry] = useState<SavingsEntry | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(!hasCompletedOnboarding());
+  const [celebration, setCelebration] = useState<{ message: string; icon: string } | null>(null);
+  const [shareSheet, setShareSheet] = useState<{ entry?: SavingsEntry } | null>(null);
   const piggyRef = useRef<HTMLDivElement>(null);
 
+  const total = totalSaved(entries);
+  const { tier } = getTierProgress(total);
   const tagline = encouragements[entries.length % encouragements.length];
 
   const handleSave = useCallback((entry: SavingsEntry, buttonRect?: DOMRect) => {
@@ -70,18 +80,65 @@ const Index = () => {
 
     const updated = addEntry(entry);
     setEntries(updated);
-    const total = totalSaved(updated);
-    const milestone = milestoneMessage(total);
-    if (milestone) {
+    const newTotal = totalSaved(updated);
+    const milestone = milestoneMessage(newTotal);
+
+    // Check for tier-up
+    const newTier = checkTierUp(newTotal);
+    if (newTier) {
+      vibrateMilestone();
+      setCelebration({
+        message: `Level up! You're now a ${newTier.name}!`,
+        icon: newTier.icon,
+      });
+      setTimeout(() => {
+        toast.success(`${newTier.icon} ${newTier.name} unlocked!`, {
+          description: 'Share your new status with friends',
+          action: {
+            label: 'Share',
+            onClick: () => setShareSheet({}),
+          },
+        });
+      }, 2000);
+    } else if (milestone) {
       vibrateMilestone();
       toast.success(milestone, {
         action: {
           label: 'Share',
-          onClick: () => shareMilestone(total, updated.length),
+          onClick: () => setShareSheet({}),
         },
       });
     } else {
-      toast.success('Saved! You resisted the urge.');
+      // Variable reward message + equivalence
+      const reward = getRewardMessage(entry.amount);
+      const equiv = getEquivalence(entry.amount);
+      toast.success(reward, {
+        description: `${equiv.emoji} ${equiv.text}`,
+      });
+    }
+
+    // Random bonus celebration (~10% chance)
+    if (!newTier && Math.random() < 0.1) {
+      setTimeout(() => {
+        setCelebration({
+          message: 'Bonus! Keep up the great work!',
+          icon: '\u{2728}',
+        });
+      }, 800);
+    }
+
+    // Check streak milestones
+    const streak = currentStreak(updated);
+    if ([7, 14, 30, 60, 100].includes(streak)) {
+      setTimeout(() => {
+        toast.success(`${streak}-day streak!`, {
+          description: "You're on fire! Don't break the chain.",
+          action: {
+            label: 'Share',
+            onClick: () => setShareSheet({}),
+          },
+        });
+      }, 2500);
     }
 
     // Check for new achievements
@@ -142,7 +199,7 @@ const Index = () => {
     });
     clearGoal();
     setGoal(null);
-    toast.success('Goal completed! 🎉 Check your goal page to see it.');
+    toast.success('Goal completed! Check your goal page to see it.');
   }, [entries]);
 
   return (
@@ -151,24 +208,42 @@ const Index = () => {
         <OnboardingOverlay onComplete={() => setShowOnboarding(false)} />
       )}
 
+      {celebration && (
+        <ConfettiCelebration
+          message={celebration.message}
+          icon={celebration.icon}
+          onComplete={() => setCelebration(null)}
+        />
+      )}
+
       <div className="max-w-md mx-auto px-4 py-6 space-y-5 pb-20">
         <header className="flex items-center gap-4 pt-2 pb-1">
           <RobotPiggyIcon ref={piggyRef} className="shrink-0" />
-          <div>
-            <h1 className="text-3xl font-bold text-foreground tracking-tight leading-none">
-              Not<span className="text-accent">B</span><span className="text-accent">o</span>ugh<span className="text-accent">t</span>
-            </h1>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="text-3xl font-bold text-foreground tracking-tight leading-none">
+                Not<span className="text-accent">B</span><span className="text-accent">o</span>ugh<span className="text-accent">t</span>
+              </h1>
+            </div>
             <p className="text-sm text-muted-foreground mt-1">
               {tagline}
             </p>
+            {total > 0 && (
+              <div className="flex items-center gap-1.5 mt-1">
+                <span className="text-xs font-medium text-primary">
+                  {tier.icon} {tier.name}
+                </span>
+              </div>
+            )}
           </div>
         </header>
 
+        <WeeklyRecap entries={entries} onShare={() => setShareSheet({})} />
         <GoalCard entries={entries} goal={goal} onComplete={handleCompleteGoal} />
         <QuickSaveForm onSave={handleSave} />
 
         <div aria-live="polite" aria-atomic="true">
-          <SummaryCards entries={entries} />
+          <SummaryCards entries={entries} onShareStats={() => setShareSheet({})} />
         </div>
 
         <div role="img" aria-label="Bar chart showing daily savings over the last 14 days">
@@ -178,7 +253,12 @@ const Index = () => {
         <div role="img" aria-label="Area chart projecting future savings growth if invested">
           <ProjectionChart entries={entries} />
         </div>
-        <RecentEntries entries={entries} onDelete={handleDelete} onEdit={setEditingEntry} />
+        <RecentEntries
+          entries={entries}
+          onDelete={handleDelete}
+          onEdit={setEditingEntry}
+          onShare={(entry) => setShareSheet({ entry })}
+        />
       </div>
 
       <EditEntryDialog
@@ -186,6 +266,13 @@ const Index = () => {
         open={!!editingEntry}
         onOpenChange={(open) => { if (!open) setEditingEntry(null); }}
         onSave={handleEdit}
+      />
+
+      <SharePreviewSheet
+        open={!!shareSheet}
+        onClose={() => setShareSheet(null)}
+        entries={entries}
+        entry={shareSheet?.entry}
       />
 
       {animating && coinSource && piggyRef.current && (
