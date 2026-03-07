@@ -108,7 +108,7 @@ export default function Collection() {
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-md mx-auto px-4 py-6 space-y-5 pb-24">
-        <header className="flex items-center gap-3 pt-2 pb-1">
+        <header className="flex items-center gap-3 pt-2 pb-3 border-b border-border/30">
           <Button variant="ghost" size="icon" onClick={() => navigate('/')} className="shrink-0">
             <ArrowLeft className="h-5 w-5" />
           </Button>
@@ -198,7 +198,7 @@ export default function Collection() {
         ) : (
           <div className="grid grid-cols-2 gap-3">
             {filteredEntries.map((entry) => (
-              <Card key={entry.id} className="card-elevated border-border/50 overflow-hidden">
+              <Card key={entry.id} className="card-elevated card-hover border-border/50 overflow-hidden">
                 <div className="aspect-square bg-muted/30 relative flex items-center justify-center">
                   {entry.imageUrl ? (
                     <img

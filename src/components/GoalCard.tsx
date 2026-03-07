@@ -52,7 +52,7 @@ export default function GoalCard({ entries }: GoalCardProps) {
 
   return (
     <Card className={cn(
-      'border-border/50 card-elevated overflow-hidden',
+      'border-border/50 card-elevated card-hover overflow-hidden',
       reached && 'border-primary/40 ring-1 ring-primary/20'
     )}>
       {goal.imageUrl && (

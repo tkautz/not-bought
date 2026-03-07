@@ -168,7 +168,10 @@ export default function Settings() {
           </CardHeader>
           <CardContent className="px-4 pb-4">
             <div className="flex items-center justify-between">
-              <Label className="text-sm">Dark Mode</Label>
+              <div className="space-y-0.5">
+                <Label className="text-sm">Dark Mode</Label>
+                <p className="text-[10px] text-muted-foreground">Switch between light and dark themes</p>
+              </div>
               <Switch
                 checked={theme === 'dark'}
                 onCheckedChange={(checked) => setTheme(checked ? 'dark' : 'light')}

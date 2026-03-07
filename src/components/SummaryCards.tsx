@@ -50,10 +50,10 @@ export default function SummaryCards({ entries }: Props) {
                 {isTotal && totalSaved(entries) > 0 && (
                   <button
                     onClick={() => shareMilestone(totalSaved(entries), entries.length)}
-                    className="text-muted-foreground hover:text-primary transition-colors"
+                    className="text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-md p-1 -mr-1 transition-colors"
                     title="Share your savings"
                   >
-                    <Share2 className="h-3.5 w-3.5" />
+                    <Share2 className="h-4 w-4" />
                   </button>
                 )}
               </div>
