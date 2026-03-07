@@ -35,20 +35,38 @@ app.get('/api/product', async (req, res) => {
         const apiResult = await fetchFromAmazonApi(asin);
         if (apiResult) {
           console.log(`Amazon PA API success for ASIN: ${asin}`);
-          res.json(apiResult);
+          // Emit backward-compat fields alongside new ones
+          res.json({
+            ...apiResult,
+            retailer: 'amazon',
+            title: apiResult.name,
+            image: apiResult.imageUrl,
+            canonicalUrl: apiResult.sourceUrl,
+            currency: 'USD',
+            availability: null,
+            salePrice: null,
+            originalPrice: null,
+          });
           return;
         }
         console.log(`Amazon PA API failed for ASIN: ${asin}, falling back to scraper`);
       }
     }
 
-    // Fallback: existing HTML scraping
+    // Fallback: HTML scraping via retailer adapters
     const product = await scrapeProduct(url);
     if (!product) {
       res.status(404).json({ error: 'Could not extract product data' });
       return;
     }
-    res.json(product);
+
+    // Return full ParsedProduct plus backward-compat aliases
+    res.json({
+      ...product,
+      name: product.title,
+      imageUrl: product.image,
+      sourceUrl: product.canonicalUrl,
+    });
   } catch (err) {
     console.error('Scrape error:', err);
     res.status(500).json({ error: 'Internal server error' });
