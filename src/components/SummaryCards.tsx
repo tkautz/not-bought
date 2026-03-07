@@ -4,13 +4,14 @@ import { totalSaved, savedSince, savedToday, currentStreak, lumpSumGrowth } from
 import { getSettings } from '@/lib/storage';
 import { DollarSign, Calendar, TrendingUp, Flame, Clock, Wallet, Share2 } from 'lucide-react';
 import { shareMilestone } from '@/lib/share';
+import { formatCurrencyCompact } from '@/lib/currency';
 
 interface Props {
   entries: SavingsEntry[];
 }
 
 function fmt(n: number) {
-  return n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  return formatCurrencyCompact(n);
 }
 
 const cards = [

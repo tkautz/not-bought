@@ -5,12 +5,13 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Coins, Link, Loader2, X, ImagePlus } from 'lucide-react';
 import { CATEGORIES, SavingsEntry } from '@/lib/types';
-import { getUniqueNotes } from '@/lib/storage';
+import { getUniqueNotes, getSettings } from '@/lib/storage';
 import { isProductUrl, isAmazonUrl, extractAsin, getAsinImageUrl, fetchProductInfo, PLACEHOLDER_NAMES } from '@/lib/product';
 import { compressImage } from '@/lib/image-utils';
 import { toast } from 'sonner';
 import { debounce } from '@/lib/utils';
 import RobotPiggyIcon from '@/components/RobotPiggyIcon';
+import { getCurrencySymbol } from '@/lib/currency';
 
 interface Props {
   onSave: (entry: SavingsEntry, buttonRect?: DOMRect) => void;
@@ -305,7 +306,7 @@ export default function QuickSaveForm({ onSave }: Props) {
           </div>
         )}
         <div className="relative">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">$</span>
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">{getCurrencySymbol(getSettings().currency)}</span>
           <Input
             type="number"
             inputMode="decimal"

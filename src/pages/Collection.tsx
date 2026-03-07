@@ -12,9 +12,10 @@ import RobotPiggyIcon from '@/components/RobotPiggyIcon';
 import EditEntryDialog from '@/components/EditEntryDialog';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
+import { formatCurrencyCompact } from '@/lib/currency';
 
 function fmt(n: number) {
-  return n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  return formatCurrencyCompact(n);
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -173,14 +174,17 @@ export default function Collection() {
 
         {entries.length === 0 ? (
           <Card className="card-elevated border-border/50">
-            <CardContent className="pt-8 pb-8 flex flex-col items-center text-center gap-3">
-              <PackageOpen className="h-12 w-12 text-muted-foreground/40" />
+            <CardContent className="pt-8 pb-8 flex flex-col items-center text-center gap-4">
+              <RobotPiggyIcon className="h-16 w-16 opacity-60" />
               <div>
-                <p className="font-semibold text-foreground">No items saved yet</p>
+                <p className="font-semibold text-foreground">Nothing here yet!</p>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Log items you resisted buying to build your collection!
+                  Start tracking what you didn't buy and build your collection of wins.
                 </p>
               </div>
+              <Button onClick={() => navigate('/')} className="gradient-primary">
+                Log your first save
+              </Button>
             </CardContent>
           </Card>
         ) : filteredEntries.length === 0 ? (
@@ -243,18 +247,18 @@ export default function Collection() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-6 w-6 text-muted-foreground hover:text-foreground"
+                      className="h-9 w-9 text-muted-foreground hover:text-foreground"
                       onClick={() => setEditingEntry(entry)}
                     >
-                      <Pencil className="h-3 w-3" />
+                      <Pencil className="h-3.5 w-3.5" />
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-6 w-6 text-muted-foreground hover:text-destructive"
+                      className="h-9 w-9 text-muted-foreground hover:text-destructive"
                       onClick={() => setDeletingId(entry.id)}
                     >
-                      <Trash2 className="h-3 w-3" />
+                      <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
                 </CardContent>

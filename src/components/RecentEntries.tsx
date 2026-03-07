@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { format } from 'date-fns';
 import { Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { formatCurrency } from '@/lib/currency';
 
 interface Props {
   entries: SavingsEntry[];
@@ -59,7 +60,7 @@ export default function RecentEntries({ entries, onDelete, onEdit }: Props) {
               <div className="flex-1 min-w-0">
                 <div className="flex items-baseline gap-2">
                   <span className="font-semibold text-foreground">
-                    ${entry.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                    {formatCurrency(entry.amount)}
                   </span>
                   {entry.category && (
                     <span className="text-xs bg-secondary text-secondary-foreground px-1.5 py-0.5 rounded-md">
@@ -79,18 +80,18 @@ export default function RecentEntries({ entries, onDelete, onEdit }: Props) {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                className="h-9 w-9 text-muted-foreground hover:text-foreground"
                 onClick={() => onEdit(entry)}
               >
-                <Pencil className="h-3 w-3" />
+                <Pencil className="h-3.5 w-3.5" />
               </Button>
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                className="h-9 w-9 text-muted-foreground hover:text-destructive"
                 onClick={() => onDelete(entry.id)}
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className="h-4 w-4" />
               </Button>
             </div>
           </div>

@@ -7,6 +7,7 @@ import { AreaChart, Area, XAxis, YAxis } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { LineChart } from 'lucide-react';
+import { formatAxisValue, formatCurrencyCompact } from '@/lib/currency';
 
 interface Props {
   entries: SavingsEntry[];
@@ -24,8 +25,7 @@ const chartConfig = {
 };
 
 function fmtAxis(n: number) {
-  if (n >= 1000) return `$${(n / 1000).toFixed(0)}k`;
-  return `$${n.toFixed(0)}`;
+  return formatAxisValue(n);
 }
 
 export default function ProjectionChart({ entries }: Props) {
@@ -94,9 +94,7 @@ export default function ProjectionChart({ entries }: Props) {
             <ChartTooltip
               content={
                 <ChartTooltipContent
-                  formatter={(value) =>
-                    `$${Number(value).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
-                  }
+                  formatter={(value) => formatCurrencyCompact(Number(value))}
                 />
               }
             />
