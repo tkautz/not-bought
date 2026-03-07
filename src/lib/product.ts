@@ -3,6 +3,12 @@ export interface ProductInfo {
   price: number | null;
   imageUrl: string | null;
   sourceUrl: string;
+  // Extended fields from the new parser
+  retailer?: string;
+  currency?: string;
+  availability?: string | null;
+  salePrice?: number | null;
+  originalPrice?: number | null;
 }
 
 // --------------- URL helpers ---------------
@@ -113,13 +119,19 @@ async function fetchProductFromApi(url: string): Promise<ProductInfo | null> {
 
     if (!res.ok) return null;
     const data = await res.json();
-    if (!data || (!data.name && !data.price && !data.imageUrl)) return null;
+    if (!data || (!data.title && !data.name && !data.price && !data.imageUrl && !data.image)) return null;
 
     return {
-      name: data.name || 'Product',
+      // Prefer new field names, fall back to old ones for compatibility
+      name: data.title || data.name || 'Product',
       price: data.price ?? null,
-      imageUrl: data.imageUrl || null,
-      sourceUrl: data.sourceUrl || url,
+      imageUrl: data.image || data.imageUrl || null,
+      sourceUrl: data.canonicalUrl || data.sourceUrl || url,
+      retailer: data.retailer,
+      currency: data.currency,
+      availability: data.availability ?? null,
+      salePrice: data.salePrice ?? null,
+      originalPrice: data.originalPrice ?? null,
     };
   } catch {
     return null;
@@ -129,7 +141,17 @@ async function fetchProductFromApi(url: string): Promise<ProductInfo | null> {
 // --------------- Amazon-specific ---------------
 
 // Placeholder names that indicate the backend couldn't populate the field
-const PLACEHOLDER_NAMES = new Set(['Amazon Product', 'Product', 'Unknown product']);
+const PLACEHOLDER_NAMES = new Set([
+  'Amazon Product',
+  'Product',
+  'Unknown product',
+  'Walmart Product',
+  'eBay',
+  'Target',
+  'Best Buy',
+]);
+
+export { PLACEHOLDER_NAMES };
 
 async function fetchAmazonProduct(url: string): Promise<ProductInfo | null> {
   const normalizedUrl = normalizeUrl(url);
@@ -162,8 +184,6 @@ async function fetchAmazonProduct(url: string): Promise<ProductInfo | null> {
   return { name: 'Unknown product', price: null, imageUrl: fallbackImage, sourceUrl: canonicalUrl };
 }
 
-export { PLACEHOLDER_NAMES };
-
 // --------------- Walmart-specific ---------------
 
 async function fetchWalmartProduct(url: string): Promise<ProductInfo | null> {
@@ -183,7 +203,7 @@ async function fetchWalmartProduct(url: string): Promise<ProductInfo | null> {
 export async function fetchProductInfo(url: string): Promise<ProductInfo | null> {
   const normalizedUrl = normalizeUrl(url);
 
-  // Amazon fast path (ASIN-specific handling)
+  // Amazon fast path (ASIN-specific handling + CDN image fallback)
   if (isAmazonUrl(normalizedUrl)) {
     return fetchAmazonProduct(normalizedUrl);
   }
@@ -193,6 +213,6 @@ export async function fetchProductInfo(url: string): Promise<ProductInfo | null>
     return fetchWalmartProduct(normalizedUrl);
   }
 
-  // All URLs: fetch via backend API (server-side scraping)
+  // All other URLs: fetch via backend API (server-side scraping with retailer adapters)
   return fetchProductFromApi(normalizedUrl);
 }

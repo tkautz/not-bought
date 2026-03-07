@@ -143,25 +143,27 @@ describe('isAmazonUrl (server)', () => {
 
 // ======================================================
 // Integration tests through scrapeProduct
+// Note: scrapeProduct now returns ParsedProduct with fields:
+//   title (was name), image (was imageUrl), canonicalUrl (was sourceUrl)
 // ======================================================
 
 describe('scrapeProduct – Amazon name extraction', () => {
   it('extracts name from og:title', async () => {
     mockFetchWith(amazonPage({ ogTitle: 'Sennheiser IE 40 PRO' }));
     const result = await scrapeProduct(AMAZON_URL);
-    expect(result?.name).toBe('Sennheiser IE 40 PRO');
+    expect(result?.title).toBe('Sennheiser IE 40 PRO');
   });
 
   it('falls back to #productTitle when og:title missing', async () => {
     mockFetchWith(amazonPage({ productTitle: 'Sony WH-1000XM5' }));
     const result = await scrapeProduct(AMAZON_URL);
-    expect(result?.name).toBe('Sony WH-1000XM5');
+    expect(result?.title).toBe('Sony WH-1000XM5');
   });
 
   it('falls back to <title> tag when both missing', async () => {
     mockFetchWith(amazonPage({ titleTag: 'AirPods Pro - Amazon.com' }));
     const result = await scrapeProduct(AMAZON_URL);
-    expect(result?.name).toBe('AirPods Pro - Amazon.com');
+    expect(result?.title).toBe('AirPods Pro - Amazon.com');
   });
 
   it('returns null for Robot Check page (filtered by fetchPageWithRetry)', async () => {
@@ -173,10 +175,10 @@ describe('scrapeProduct – Amazon name extraction', () => {
     expect(result).toBeNull();
   }, 15000);
 
-  it('returns default name for empty page', async () => {
+  it('returns default title for empty page', async () => {
     mockFetchWith(amazonPage({}));
     const result = await scrapeProduct(AMAZON_URL);
-    expect(result?.name).toBe('Amazon Product');
+    expect(result?.title).toBe('Product');
   });
 });
 
@@ -184,25 +186,25 @@ describe('scrapeProduct – Amazon image extraction', () => {
   it('extracts image from og:image', async () => {
     mockFetchWith(amazonPage({ ogImage: 'https://images-na.ssl-images-amazon.com/images/I/71example.jpg' }));
     const result = await scrapeProduct(AMAZON_URL);
-    expect(result?.imageUrl).toBe('https://images-na.ssl-images-amazon.com/images/I/71example.jpg');
+    expect(result?.image).toBe('https://images-na.ssl-images-amazon.com/images/I/71example.jpg');
   });
 
   it('falls back to #landingImage', async () => {
     mockFetchWith(amazonPage({ landingImage: 'https://images-na.ssl-images-amazon.com/images/I/landing.jpg' }));
     const result = await scrapeProduct(AMAZON_URL);
-    expect(result?.imageUrl).toBe('https://images-na.ssl-images-amazon.com/images/I/landing.jpg');
+    expect(result?.image).toBe('https://images-na.ssl-images-amazon.com/images/I/landing.jpg');
   });
 
   it('falls back to #imgBlkFront', async () => {
     mockFetchWith(amazonPage({ imgBlkFront: 'https://images-na.ssl-images-amazon.com/images/I/front.jpg' }));
     const result = await scrapeProduct(AMAZON_URL);
-    expect(result?.imageUrl).toBe('https://images-na.ssl-images-amazon.com/images/I/front.jpg');
+    expect(result?.image).toBe('https://images-na.ssl-images-amazon.com/images/I/front.jpg');
   });
 
   it('falls back to ASIN CDN image when no DOM image found', async () => {
     mockFetchWith(amazonPage({}));
     const result = await scrapeProduct(AMAZON_URL);
-    expect(result?.imageUrl).toBe('https://m.media-amazon.com/images/P/B07FBCBY8C.01._SCLZZZZZZZ_SX300_.jpg');
+    expect(result?.image).toBe('https://m.media-amazon.com/images/P/B07FBCBY8C.01._SCLZZZZZZZ_SX300_.jpg');
   });
 });
 
@@ -338,17 +340,17 @@ describe('scrapeProduct – price cascade priority', () => {
   });
 });
 
-describe('scrapeProduct – sourceUrl cleaning', () => {
+describe('scrapeProduct – canonicalUrl cleaning', () => {
   it('returns canonical Amazon URL (strips tracking params)', async () => {
     mockFetchWith(amazonPage({ ogTitle: 'Test Product' }));
     const dirtyUrl = 'https://www.amazon.com/Some-Product/dp/B07FBCBY8C/?ref=sr_1_1&tracking=abc';
     const result = await scrapeProduct(dirtyUrl);
-    expect(result?.sourceUrl).toBe('https://www.amazon.com/dp/B07FBCBY8C');
+    expect(result?.canonicalUrl).toBe('https://www.amazon.com/dp/B07FBCBY8C');
   });
 });
 
 describe('scrapeProduct – generic (non-Amazon) product', () => {
-  it('extracts name and image from og: meta', async () => {
+  it('extracts title and image from og: meta', async () => {
     const html = `<!DOCTYPE html><html><head>
       <meta property="og:title" content="Best Buy Widget" />
       <meta property="og:image" content="https://bestbuy.com/image.jpg" />
@@ -356,8 +358,8 @@ describe('scrapeProduct – generic (non-Amazon) product', () => {
     </head><body>${'x'.repeat(1200)}</body></html>`;
     mockFetchWith(html);
     const result = await scrapeProduct(GENERIC_URL);
-    expect(result?.name).toBe('Best Buy Widget');
-    expect(result?.imageUrl).toBe('https://bestbuy.com/image.jpg');
+    expect(result?.title).toBe('Best Buy Widget');
+    expect(result?.image).toBe('https://bestbuy.com/image.jpg');
   });
 
   it('falls back to twitter:title', async () => {
@@ -366,7 +368,7 @@ describe('scrapeProduct – generic (non-Amazon) product', () => {
     </head><body>${'x'.repeat(1200)}</body></html>`;
     mockFetchWith(html);
     const result = await scrapeProduct(GENERIC_URL);
-    expect(result?.name).toBe('Twitter Title');
+    expect(result?.title).toBe('Twitter Title');
   });
 
   it('falls back to <title> tag', async () => {
@@ -375,14 +377,41 @@ describe('scrapeProduct – generic (non-Amazon) product', () => {
     </head><body>${'x'.repeat(1200)}</body></html>`;
     mockFetchWith(html);
     const result = await scrapeProduct(GENERIC_URL);
-    expect(result?.name).toBe('Page Title');
+    expect(result?.title).toBe('Page Title');
   });
 
   it('returns "Product" when no metadata found', async () => {
     const html = `<!DOCTYPE html><html><head></head><body>${'x'.repeat(1200)}</body></html>`;
     mockFetchWith(html);
     const result = await scrapeProduct(GENERIC_URL);
-    expect(result?.name).toBe('Product');
+    expect(result?.title).toBe('Product');
+  });
+});
+
+describe('scrapeProduct – retailer detection', () => {
+  it('identifies amazon retailer', async () => {
+    mockFetchWith(amazonPage({ ogTitle: 'Test' }));
+    const result = await scrapeProduct(AMAZON_URL);
+    expect(result?.retailer).toBe('amazon');
+  });
+
+  it('identifies bestbuy retailer', async () => {
+    const html = `<!DOCTYPE html><html><head>
+      <meta property="og:title" content="Widget" />
+    </head><body>${'x'.repeat(1200)}</body></html>`;
+    mockFetchWith(html);
+    const result = await scrapeProduct(GENERIC_URL);
+    expect(result?.retailer).toBe('bestbuy');
+  });
+
+  it('returns currency field', async () => {
+    const jsonLd = JSON.stringify({
+      '@type': 'Product',
+      offers: { price: '29.99', priceCurrency: 'USD' },
+    });
+    mockFetchWith(amazonPage({ jsonLd }));
+    const result = await scrapeProduct(AMAZON_URL);
+    expect(result?.currency).toBe('USD');
   });
 });
 
