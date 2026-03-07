@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { debounce } from '@/lib/utils';
 import RobotPiggyIcon from '@/components/RobotPiggyIcon';
 import { getCurrencySymbol } from '@/lib/currency';
+import { getWorkHoursText } from '@/lib/rewards';
 
 interface Props {
   onSave: (entry: SavingsEntry, buttonRect?: DOMRect) => void;
@@ -317,6 +318,12 @@ export default function QuickSaveForm({ onSave }: Props) {
             autoFocus
           />
         </div>
+        {amount && parseFloat(amount) > 0 && (() => {
+          const hoursText = getWorkHoursText(parseFloat(amount));
+          return hoursText ? (
+            <p className="text-xs text-muted-foreground -mt-1 ml-1">{hoursText}</p>
+          ) : null;
+        })()}
         <div className="relative">
           <Input
             ref={noteInputRef}

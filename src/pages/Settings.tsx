@@ -20,7 +20,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { ArrowLeft, Download, Upload, Trash2, Moon, TrendingUp, Target, Globe, Shield, Info, Bell, Repeat, Trophy, Plus, X } from 'lucide-react';
+import { ArrowLeft, Download, Upload, Trash2, Moon, TrendingUp, Target, Globe, Shield, Info, Bell, Repeat, Trophy, Plus, X, Clock } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import RobotPiggyIcon from '@/components/RobotPiggyIcon';
@@ -226,6 +226,32 @@ export default function Settings() {
                 ))}
               </SelectContent>
             </Select>
+          </CardContent>
+        </Card>
+
+        {/* Hourly Wage */}
+        <Card className="border-border/50 card-elevated">
+          <CardHeader className="pb-2 px-4 pt-4">
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-accent" />
+              <CardTitle className="text-base font-semibold">Hourly Wage</CardTitle>
+            </div>
+          </CardHeader>
+          <CardContent className="px-4 pb-4 space-y-2">
+            <p className="text-[10px] text-muted-foreground">
+              Set your hourly wage to see how many hours of work each purchase would cost
+            </p>
+            <Input
+              type="number"
+              inputMode="decimal"
+              placeholder="e.g., 25"
+              value={settings.hourlyWage || ''}
+              onChange={(e) => {
+                const val = e.target.value ? parseFloat(e.target.value) : undefined;
+                update({ hourlyWage: val });
+              }}
+              className="h-10"
+            />
           </CardContent>
         </Card>
 
