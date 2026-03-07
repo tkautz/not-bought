@@ -1,19 +1,20 @@
 import { useNavigate } from 'react-router-dom';
-import { SavingsEntry } from '@/lib/types';
-import { getGoal } from '@/lib/storage';
+import { SavingsEntry, PersonalGoal } from '@/lib/types';
 import { totalSaved } from '@/lib/savings';
 import { Card, CardContent } from '@/components/ui/card';
-import { Target, ChevronRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Target, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/currency';
 
 interface GoalCardProps {
   entries: SavingsEntry[];
+  goal: PersonalGoal | null;
+  onComplete?: () => void;
 }
 
-export default function GoalCard({ entries }: GoalCardProps) {
+export default function GoalCard({ entries, goal, onComplete }: GoalCardProps) {
   const navigate = useNavigate();
-  const goal = getGoal();
 
   const fmt = (n: number) => formatCurrency(n);
 
@@ -118,6 +119,17 @@ export default function GoalCard({ entries }: GoalCardProps) {
             </p>
           )}
         </div>
+
+        {/* Complete Goal button — only shown when goal is reached */}
+        {reached && onComplete && (
+          <Button
+            onClick={onComplete}
+            className="w-full h-9 text-sm font-semibold gradient-primary hover:opacity-90"
+          >
+            <CheckCircle2 className="h-4 w-4 mr-2" />
+            Complete Goal
+          </Button>
+        )}
       </CardContent>
     </Card>
   );

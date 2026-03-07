@@ -44,3 +44,8 @@ export interface PersonalGoal {
   productUrl?: string;
   productName?: string;
 }
+
+export interface CompletedGoal extends PersonalGoal {
+  completedAt: string; // ISO date string
+  amountSaved: number;
+}

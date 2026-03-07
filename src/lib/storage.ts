@@ -1,4 +1,4 @@
-import { SavingsEntry, AppSettings, DEFAULT_SETTINGS, PersonalGoal } from './types';
+import { SavingsEntry, AppSettings, DEFAULT_SETTINGS, PersonalGoal, CompletedGoal } from './types';
 
 const ENTRIES_KEY = 'save-and-see-entries';
 const SETTINGS_KEY = 'notbought-settings';
@@ -92,4 +92,21 @@ export function saveGoal(goal: PersonalGoal): void {
 
 export function clearGoal(): void {
   localStorage.removeItem(GOAL_KEY);
+}
+
+const COMPLETED_GOALS_KEY = 'notbought-completed-goals';
+
+export function getCompletedGoals(): CompletedGoal[] {
+  try {
+    const raw = localStorage.getItem(COMPLETED_GOALS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function addCompletedGoal(goal: CompletedGoal): void {
+  const goals = getCompletedGoals();
+  goals.unshift(goal);
+  localStorage.setItem(COMPLETED_GOALS_KEY, JSON.stringify(goals));
 }
