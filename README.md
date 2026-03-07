@@ -1,90 +1,54 @@
-# Welcome to your Lovable project
+# NotBought
 
-## Project info
+Track what you didn't buy, watch your savings grow, and see how much you'd have if you invested it. Your tiny robot financial companion.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## What it does
 
-## How can I edit this code?
+- Log purchases you resisted making
+- See your savings accumulate over time
+- Project future wealth if those savings were invested
+- Organise items into collections
+- Set and track savings goals
+- Earn achievements for spending discipline
 
-There are several ways of editing your application.
+## Tech stack
 
-**Use Lovable**
+- **React 18** + **TypeScript**
+- **Vite** (build tool)
+- **Tailwind CSS** + **shadcn/ui** (styling & components)
+- **next-themes** (dark/light mode)
+- **Netlify** (hosting + serverless functions)
+- **PWA** — installable on mobile with offline support
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+## Local development
 
-Changes made via Lovable will be committed automatically to this repo.
+```bash
+# Install dependencies
+npm install
 
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# Start the frontend dev server
 npm run dev
+
+# Start both frontend and local API server
+npm run dev:all
 ```
 
-**Edit a file directly in GitHub**
+The app runs at `http://localhost:8080`.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Building for production
 
-**Use GitHub Codespaces**
+```bash
+npm run build
+```
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+Output is in `dist/`. Deploy to Netlify (or any static host) — the `netlify.toml` is already configured.
 
-## Amazon Product API (optional)
+## Environment variables
 
-To auto-fetch product names and prices when users paste or type Amazon URLs, you need
-[Amazon Product Advertising API v5](https://webservices.amazon.com/paapi5/documentation/) credentials.
-Set the following environment variables (or add them to a `.env` file in the project root):
+Copy `.env.example` to `.env` and fill in values to enable the optional Amazon product lookup feature. The app works fully without them.
 
-| Variable | Description |
-|---|---|
-| `AMAZON_PAAPI_ACCESS_KEY` | Your PA API access key |
-| `AMAZON_PAAPI_SECRET_KEY` | Your PA API secret key |
-| `AMAZON_PAAPI_PARTNER_TAG` | Your Amazon Associates partner tag (e.g. `mytag-20`) |
-| `AMAZON_PAAPI_REGION` | *(optional)* API region, defaults to `us-east-1` |
-| `AMAZON_PAAPI_HOST` | *(optional)* API host, defaults to `webservices.amazon.com` |
+## Testing
 
-Without these keys the app still works — it will show a fallback product image from Amazon's CDN
-and prompt the user to enter the product name and price manually.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+```bash
+npm test
+```
