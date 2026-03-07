@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PersonalGoal } from '@/lib/types';
-import { getGoal, saveGoal, clearGoal } from '@/lib/storage';
+import { PersonalGoal, CompletedGoal } from '@/lib/types';
+import { getGoal, saveGoal, clearGoal, getCompletedGoals } from '@/lib/storage';
 import { isProductUrl, isAmazonUrl, extractAsin, getAsinImageUrl, fetchProductInfo, PLACEHOLDER_NAMES } from '@/lib/product';
 import { compressImage } from '@/lib/image-utils';
 import { debounce } from '@/lib/utils';
@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Target, Link, Loader2, X, ImagePlus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Target, Link, Loader2, X, ImagePlus, Trash2, CheckCircle2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,10 +23,12 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import RobotPiggyIcon from '@/components/RobotPiggyIcon';
+import { formatCurrency } from '@/lib/currency';
 
 export default function Goal() {
   const navigate = useNavigate();
   const existing = getGoal();
+  const [completedGoals] = useState<CompletedGoal[]>(() => getCompletedGoals());
 
   const [title, setTitle] = useState(existing?.title ?? '');
   const [targetAmount, setTargetAmount] = useState(existing?.targetAmount ? String(existing.targetAmount) : '');
@@ -356,6 +358,50 @@ export default function Goal() {
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+        )}
+
+        {/* Completed Goals */}
+        {completedGoals.length > 0 && (
+          <Card className="border-border/50 card-elevated">
+            <CardHeader className="pb-2 px-4 pt-4">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-primary" />
+                <CardTitle className="text-base font-semibold">Completed Goals</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="px-4 pb-4 space-y-3">
+              {completedGoals.map((cg, i) => (
+                <div key={i} className="flex gap-3 items-start py-2 border-b border-border/30 last:border-0 last:pb-0">
+                  {cg.imageUrl && (
+                    <img
+                      src={cg.imageUrl}
+                      alt={cg.title}
+                      className="w-14 h-14 rounded-lg object-cover shrink-0 bg-muted/20"
+                    />
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5 mb-0.5">
+                      <p className="text-sm font-semibold text-foreground truncate">{cg.title}</p>
+                      <span className="shrink-0 inline-flex items-center gap-0.5 text-[10px] font-medium text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">
+                        <CheckCircle2 className="h-2.5 w-2.5" /> Done
+                      </span>
+                    </div>
+                    {cg.description && (
+                      <p className="text-xs text-muted-foreground line-clamp-1 mb-1">{cg.description}</p>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      Saved{' '}
+                      <span className="font-semibold text-foreground">{formatCurrency(cg.amountSaved)}</span>
+                      {' '}of {formatCurrency(cg.targetAmount)}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      {new Date(cg.completedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
         )}
       </div>
     </div>

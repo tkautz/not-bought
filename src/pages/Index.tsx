@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 import { SavingsEntry } from '@/lib/types';
-import { getEntries, addEntry, deleteEntry, updateEntry } from '@/lib/storage';
+import { getEntries, addEntry, deleteEntry, updateEntry, getGoal, clearGoal, addCompletedGoal } from '@/lib/storage';
 import { milestoneMessage, totalSaved } from '@/lib/savings';
 import QuickSaveForm from '@/components/QuickSaveForm';
 import SummaryCards from '@/components/SummaryCards';
@@ -32,6 +32,7 @@ const encouragements = [
 
 const Index = () => {
   const navigate = useNavigate();
+  const [goal, setGoal] = useState(() => getGoal());
   const [entries, setEntries] = useState<SavingsEntry[]>(() => {
     // Process recurring items on app load
     const recurring = processRecurringItems();
@@ -131,6 +132,19 @@ const Index = () => {
     toast.success('Entry updated');
   }, []);
 
+  const handleCompleteGoal = useCallback(() => {
+    const currentGoal = getGoal();
+    if (!currentGoal) return;
+    addCompletedGoal({
+      ...currentGoal,
+      completedAt: new Date().toISOString(),
+      amountSaved: totalSaved(entries),
+    });
+    clearGoal();
+    setGoal(null);
+    toast.success('Goal completed! 🎉 Check your goal page to see it.');
+  }, [entries]);
+
   return (
     <div className="min-h-screen bg-background">
       {showOnboarding && (
@@ -150,7 +164,7 @@ const Index = () => {
           </div>
         </header>
 
-        <GoalCard entries={entries} />
+        <GoalCard entries={entries} goal={goal} onComplete={handleCompleteGoal} />
         <QuickSaveForm onSave={handleSave} />
 
         <div aria-live="polite" aria-atomic="true">
