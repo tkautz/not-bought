@@ -75,6 +75,26 @@ export function exportEntriesAsJson(): string {
   return JSON.stringify(getEntries(), null, 2);
 }
 
+export function exportEntriesAsCsv(): string {
+  const entries = getEntries();
+  const headers = ['id', 'amount', 'note', 'category', 'createdAt', 'productName', 'productUrl'];
+
+  const escapeCsv = (value: string | number | undefined): string => {
+    if (value === undefined || value === null) return '';
+    const str = String(value);
+    if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+
+  const rows = entries.map((entry) =>
+    headers.map((h) => escapeCsv(entry[h as keyof typeof entry] as string | number | undefined)).join(',')
+  );
+
+  return [headers.join(','), ...rows].join('\n');
+}
+
 const GOAL_KEY = 'notbought-goal';
 
 export function getGoal(): PersonalGoal | null {
