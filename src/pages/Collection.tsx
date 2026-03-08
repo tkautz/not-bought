@@ -214,8 +214,8 @@ export default function Collection() {
                           loading="lazy"
                         />
                       ) : (
-                        <span className="text-3xl" role="img" aria-label={entry.category || 'item'}>
-                          {CATEGORY_ICONS[entry.category || 'Other'] || CATEGORY_ICONS['Other']}
+                        <span className="text-3xl" role="img" aria-label={entry.note || entry.category || 'item'}>
+                          {entry.emoji || CATEGORY_ICONS[entry.category || 'Other'] || CATEGORY_ICONS['Other']}
                         </span>
                       )}
                     </div>
@@ -244,8 +244,8 @@ export default function Collection() {
                         decoding="async"
                       />
                     ) : (
-                      <span className="text-5xl" role="img" aria-label={entry.category || 'item'}>
-                        {CATEGORY_ICONS[entry.category || 'Other'] || CATEGORY_ICONS['Other']}
+                      <span className="text-5xl" role="img" aria-label={entry.note || entry.category || 'item'}>
+                        {entry.emoji || CATEGORY_ICONS[entry.category || 'Other'] || CATEGORY_ICONS['Other']}
                       </span>
                     )}
                     {entry.productUrl && (

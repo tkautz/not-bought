@@ -55,6 +55,8 @@ export default function RecentEntries({ entries, onDelete, onEdit, onShare }: Pr
                   className="w-8 h-8 rounded object-cover shrink-0"
                   loading="lazy"
                 />
+              ) : entry.emoji ? (
+                <span className="text-lg shrink-0 w-8 text-center">{entry.emoji}</span>
               ) : entry.category ? (
                 <div className={`w-2 h-2 rounded-full shrink-0 ${categoryColors[entry.category] || 'bg-gray-400'}`} />
               ) : null}
