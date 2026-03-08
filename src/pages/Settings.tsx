@@ -1,7 +1,7 @@
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AppSettings, SavingsEntry } from '@/lib/types';
-import { getSettings, saveSettings, clearAllEntries, exportEntriesAsJson, exportEntriesAsCsv, getEntries, addEntry } from '@/lib/storage';
+import { AppSettings } from '@/lib/types';
+import { getSettings, saveSettings, clearAllEntries, exportEntriesAsJson, exportEntriesAsCsv, getEntries } from '@/lib/storage';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,7 +20,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { ArrowLeft, Download, Upload, Trash2, Moon, TrendingUp, Target, Globe, Shield, Info, Bell, Repeat, Trophy, Plus, X, Clock, ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowLeft, Download, Trash2, Moon, TrendingUp, Target, Globe, Shield, Info, Bell, Repeat, Trophy, Plus, X, Clock } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import RobotPiggyIcon from '@/components/RobotPiggyIcon';
@@ -48,7 +48,6 @@ export default function Settings() {
   const { theme, setTheme } = useTheme();
   const [settings, setSettings] = useState<AppSettings>(getSettings);
   const [hasChanges, setHasChanges] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [notificationsOn, setNotificationsOn] = useState(isNotificationsEnabled);
   const [notifTime, setNotifTime] = useState(getNotificationTime);
   const [recurringItems, setRecurringItems] = useState<RecurringItem[]>(getRecurringItems);
@@ -58,7 +57,6 @@ export default function Settings() {
   const [newRecurringFrequency, setNewRecurringFrequency] = useState<'daily' | 'weekly' | 'monthly'>('monthly');
   const [newRecurringCategory, setNewRecurringCategory] = useState('');
   const [exportFormat, setExportFormat] = useState<'csv' | 'json'>('csv');
-  const [showImportHelp, setShowImportHelp] = useState(false);
   const entries = getEntries();
   const unlockedCount = getUnlockedCount(entries);
   const totalCount = getTotalCount();
@@ -98,54 +96,6 @@ export default function Settings() {
     a.click();
     URL.revokeObjectURL(url);
     toast.success(`Data exported as ${exportFormat.toUpperCase()}`);
-  };
-
-  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      try {
-        const data = JSON.parse(event.target?.result as string);
-        if (!Array.isArray(data)) {
-          toast.error('Invalid file: expected an array of entries');
-          return;
-        }
-
-        // Validate entries have required fields
-        const valid = data.every(
-          (entry: unknown) =>
-            typeof entry === 'object' &&
-            entry !== null &&
-            'id' in entry &&
-            'amount' in entry &&
-            'createdAt' in entry
-        );
-
-        if (!valid) {
-          toast.error('Invalid file: entries missing required fields (id, amount, createdAt)');
-          return;
-        }
-
-        const existingIds = new Set(getEntries().map((e) => e.id));
-        let imported = 0;
-
-        for (const entry of data as SavingsEntry[]) {
-          if (!existingIds.has(entry.id)) {
-            addEntry(entry);
-            imported++;
-          }
-        }
-
-        toast.success(`Imported ${imported} new entries (${data.length - imported} duplicates skipped)`);
-      } catch {
-        toast.error('Could not parse file. Make sure it is a valid NotBought JSON export.');
-      }
-    };
-    reader.readAsText(file);
-    // Reset so the same file can be re-selected
-    e.target.value = '';
   };
 
   const handleClearAll = () => {
@@ -529,40 +479,6 @@ export default function Settings() {
                 Export Data
               </Button>
             </div>
-
-            {/* Import */}
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".json,application/json"
-              onChange={handleImport}
-              className="hidden"
-            />
-            <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="w-full">
-              <Upload className="h-4 w-4 mr-2" />
-              Import Data from JSON
-            </Button>
-            <button
-              onClick={() => setShowImportHelp(!showImportHelp)}
-              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-            >
-              {showImportHelp ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-              What format should my import file be?
-            </button>
-            {showImportHelp && (
-              <div className="text-xs text-muted-foreground bg-muted/30 rounded-lg p-3 space-y-2">
-                <p>Import accepts a <strong className="text-foreground">JSON file</strong> containing an array of entries.</p>
-                <p><strong className="text-foreground">Required fields:</strong></p>
-                <ul className="list-disc list-inside space-y-0.5 pl-1">
-                  <li><code className="text-[11px] bg-muted px-1 rounded">id</code> — unique string</li>
-                  <li><code className="text-[11px] bg-muted px-1 rounded">amount</code> — number (e.g. 9.99)</li>
-                  <li><code className="text-[11px] bg-muted px-1 rounded">createdAt</code> — ISO date string (e.g. "2025-01-15T10:30:00.000Z")</li>
-                </ul>
-                <p><strong className="text-foreground">Optional fields:</strong> <code className="text-[11px] bg-muted px-1 rounded">note</code>, <code className="text-[11px] bg-muted px-1 rounded">category</code>, <code className="text-[11px] bg-muted px-1 rounded">productName</code>, <code className="text-[11px] bg-muted px-1 rounded">productUrl</code>, <code className="text-[11px] bg-muted px-1 rounded">imageUrl</code></p>
-                <p><strong className="text-foreground">Valid categories:</strong> Food & Drinks, Shopping, Entertainment, Tech, Clothing, Travel, Subscriptions, Other</p>
-                <p className="text-muted-foreground/80 italic">Tip: Export your data first and use it as a template.</p>
-              </div>
-            )}
 
             <AlertDialog>
               <AlertDialogTrigger asChild>
