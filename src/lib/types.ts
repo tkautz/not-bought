@@ -7,6 +7,7 @@ export interface SavingsEntry {
   imageUrl?: string;
   productUrl?: string;
   productName?: string;
+  emoji?: string;
 }
 
 export const CATEGORIES = [

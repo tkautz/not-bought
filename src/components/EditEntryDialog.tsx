@@ -57,6 +57,7 @@ export default function EditEntryDialog({ entry, open, onOpenChange, onSave }: P
       imageUrl,
       productUrl: entry.productUrl,
       productName: entry.productName,
+      emoji: entry.emoji,
     });
     onOpenChange(false);
   };

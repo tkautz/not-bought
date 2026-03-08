@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Coins, Link, Loader2, X, ImagePlus } from 'lucide-react';
 import { CATEGORIES, SavingsEntry } from '@/lib/types';
 import { getUniqueNotes, getSettings } from '@/lib/storage';
+import { searchCommonItems } from '@/lib/commonItems';
 import { isProductUrl, isAmazonUrl, extractAsin, getAsinImageUrl, fetchProductInfo, PLACEHOLDER_NAMES } from '@/lib/product';
 import { compressImage } from '@/lib/image-utils';
 import { toast } from 'sonner';
@@ -22,6 +23,7 @@ export default function QuickSaveForm({ onSave }: Props) {
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [category, setCategory] = useState('');
+  const [emoji, setEmoji] = useState<string | undefined>(undefined);
   const [productUrl, setProductUrl] = useState('');
   const [fetching, setFetching] = useState(false);
   const [productImage, setProductImage] = useState<string | null>(null);
@@ -34,18 +36,41 @@ export default function QuickSaveForm({ onSave }: Props) {
 
   const previousNotes = useMemo(() => getUniqueNotes(), []);
 
-  const filteredSuggestions = useMemo(() => {
+  type Suggestion = { note: string; category?: string; emoji?: string; source: 'history' | 'common' };
+
+  const filteredSuggestions = useMemo((): Suggestion[] => {
     if (!note.trim()) return [];
     const query = note.toLowerCase();
-    return previousNotes.filter((n) =>
-      n.note.toLowerCase().includes(query)
-    ).slice(0, 5);
+
+    // History matches first (max 3)
+    const historyResults: Suggestion[] = previousNotes
+      .filter((n) => n.note.toLowerCase().includes(query))
+      .slice(0, 3)
+      .map((n) => ({ ...n, source: 'history' as const }));
+
+    // Common items fill remaining (up to 7 total), deduped against history
+    const historyNotes = new Set(historyResults.map((h) => h.note.toLowerCase()));
+    const remaining = 7 - historyResults.length;
+    const commonResults: Suggestion[] = searchCommonItems(query, remaining + 5)
+      .filter((item) => !historyNotes.has(item.name.toLowerCase()))
+      .slice(0, remaining)
+      .map((item) => ({
+        note: item.name,
+        category: item.category,
+        emoji: item.emoji,
+        source: 'common' as const,
+      }));
+
+    return [...historyResults, ...commonResults];
   }, [note, previousNotes]);
 
-  const handleSelectSuggestion = (suggestion: { note: string; category?: string }) => {
+  const handleSelectSuggestion = (suggestion: Suggestion) => {
     setNote(suggestion.note);
     if (suggestion.category && !category) {
       setCategory(suggestion.category);
+    }
+    if (suggestion.emoji) {
+      setEmoji(suggestion.emoji);
     }
     setShowSuggestions(false);
     setSelectedIndex(-1);
@@ -234,10 +259,12 @@ export default function QuickSaveForm({ onSave }: Props) {
       imageUrl: productImage || undefined,
       productUrl: productUrl.trim() || undefined,
       productName: productUrl.trim() ? (note.trim() || undefined) : undefined,
+      emoji: emoji || undefined,
     }, buttonRect);
     setAmount('');
     setNote('');
     setCategory('');
+    setEmoji(undefined);
     setProductUrl('');
     setProductImage(null);
   };
@@ -331,6 +358,7 @@ export default function QuickSaveForm({ onSave }: Props) {
             value={note}
             onChange={(e) => {
               setNote(e.target.value);
+              setEmoji(undefined);
               setShowSuggestions(true);
               setSelectedIndex(-1);
             }}
@@ -339,33 +367,78 @@ export default function QuickSaveForm({ onSave }: Props) {
             className="h-10"
             autoComplete="off"
           />
-          {showSuggestions && filteredSuggestions.length > 0 && (
-            <div
-              ref={suggestionsRef}
-              className="absolute z-50 top-full left-0 right-0 mt-1 bg-popover border border-border rounded-lg shadow-lg overflow-hidden"
-            >
-              {filteredSuggestions.map((s, i) => (
-                <button
-                  key={s.note}
-                  type="button"
-                  className={`w-full text-left px-3 py-2 text-sm flex items-center justify-between hover:bg-accent/10 transition-colors ${
-                    i === selectedIndex ? 'bg-accent/10' : ''
-                  }`}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    handleSelectSuggestion(s);
-                  }}
-                >
-                  <span className="text-foreground">{s.note}</span>
-                  {s.category && (
-                    <span className="text-xs text-muted-foreground bg-secondary px-1.5 py-0.5 rounded">
-                      {s.category}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
+          {showSuggestions && filteredSuggestions.length > 0 && (() => {
+            const historyItems = filteredSuggestions.filter((s) => s.source === 'history');
+            const commonItems = filteredSuggestions.filter((s) => s.source === 'common');
+            let flatIndex = 0;
+            return (
+              <div
+                ref={suggestionsRef}
+                className="absolute z-50 top-full left-0 right-0 mt-1 bg-popover border border-border rounded-lg shadow-lg overflow-hidden"
+              >
+                {historyItems.length > 0 && (
+                  <div className="px-3 py-1 text-[10px] font-medium text-muted-foreground uppercase tracking-wider bg-muted/30">
+                    Recent
+                  </div>
+                )}
+                {historyItems.map((s) => {
+                  const idx = flatIndex++;
+                  return (
+                    <button
+                      key={`h-${s.note}`}
+                      type="button"
+                      className={`w-full text-left px-3 py-2 text-sm flex items-center justify-between hover:bg-accent/10 transition-colors ${
+                        idx === selectedIndex ? 'bg-accent/10' : ''
+                      }`}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        handleSelectSuggestion(s);
+                      }}
+                    >
+                      <span className="flex items-center gap-2 text-foreground min-w-0">
+                        {s.emoji && <span className="shrink-0">{s.emoji}</span>}
+                        <span className="truncate">{s.note}</span>
+                      </span>
+                      {s.category && (
+                        <span className="text-xs text-muted-foreground bg-secondary px-1.5 py-0.5 rounded shrink-0 ml-2">
+                          {s.category}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+                {commonItems.length > 0 && (
+                  <div className={`px-3 py-1 text-[10px] font-medium text-muted-foreground uppercase tracking-wider bg-muted/30 ${historyItems.length > 0 ? 'border-t border-border/30' : ''}`}>
+                    Popular
+                  </div>
+                )}
+                {commonItems.map((s) => {
+                  const idx = flatIndex++;
+                  return (
+                    <button
+                      key={`c-${s.note}`}
+                      type="button"
+                      className={`w-full text-left px-3 py-2 text-sm flex items-center justify-between hover:bg-accent/10 transition-colors ${
+                        idx === selectedIndex ? 'bg-accent/10' : ''
+                      }`}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        handleSelectSuggestion(s);
+                      }}
+                    >
+                      <span className="flex items-center gap-2 text-foreground min-w-0">
+                        <span className="shrink-0">{s.emoji}</span>
+                        <span className="truncate">{s.note}</span>
+                      </span>
+                      <span className="text-xs text-muted-foreground bg-secondary px-1.5 py-0.5 rounded shrink-0 ml-2">
+                        {s.category}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </div>
         <Select value={category} onValueChange={setCategory}>
           <SelectTrigger className="h-10">

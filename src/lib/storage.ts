@@ -53,21 +53,22 @@ export function saveSettings(settings: AppSettings): void {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 }
 
-export function getUniqueNotes(): Array<{ note: string; category?: string }> {
+export function getUniqueNotes(): Array<{ note: string; category?: string; emoji?: string }> {
   const entries = getEntries();
-  const noteMap = new Map<string, string | undefined>();
-  // Most recent entry wins for the category association
+  const noteMap = new Map<string, { category?: string; emoji?: string }>();
+  // Most recent entry wins for the category/emoji association
   for (const e of entries) {
     if (e.note) {
       const key = e.note.toLowerCase();
       if (!noteMap.has(key)) {
-        noteMap.set(key, e.category);
+        noteMap.set(key, { category: e.category, emoji: e.emoji });
       }
     }
   }
-  return Array.from(noteMap.entries()).map(([note, category]) => ({
+  return Array.from(noteMap.entries()).map(([note, data]) => ({
     note: note.charAt(0).toUpperCase() + note.slice(1),
-    category,
+    category: data.category,
+    emoji: data.emoji,
   }));
 }
 
