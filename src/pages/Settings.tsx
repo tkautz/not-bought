@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppSettings, SavingsEntry } from '@/lib/types';
-import { getSettings, saveSettings, clearAllEntries, exportEntriesAsJson, getEntries, addEntry } from '@/lib/storage';
+import { getSettings, saveSettings, clearAllEntries, exportEntriesAsJson, exportEntriesAsCsv, getEntries, addEntry } from '@/lib/storage';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,7 +20,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { ArrowLeft, Download, Upload, Trash2, Moon, TrendingUp, Target, Globe, Shield, Info, Bell, Repeat, Trophy, Plus, X, Clock } from 'lucide-react';
+import { ArrowLeft, Download, Upload, Trash2, Moon, TrendingUp, Target, Globe, Shield, Info, Bell, Repeat, Trophy, Plus, X, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import RobotPiggyIcon from '@/components/RobotPiggyIcon';
@@ -57,6 +57,8 @@ export default function Settings() {
   const [newRecurringAmount, setNewRecurringAmount] = useState('');
   const [newRecurringFrequency, setNewRecurringFrequency] = useState<'daily' | 'weekly' | 'monthly'>('monthly');
   const [newRecurringCategory, setNewRecurringCategory] = useState('');
+  const [exportFormat, setExportFormat] = useState<'csv' | 'json'>('csv');
+  const [showImportHelp, setShowImportHelp] = useState(false);
   const entries = getEntries();
   const unlockedCount = getUnlockedCount(entries);
   const totalCount = getTotalCount();
@@ -73,15 +75,29 @@ export default function Settings() {
   };
 
   const handleExport = () => {
-    const json = exportEntriesAsJson();
-    const blob = new Blob([json], { type: 'application/json' });
+    const dateStr = new Date().toISOString().slice(0, 10);
+    let data: string;
+    let mimeType: string;
+    let filename: string;
+
+    if (exportFormat === 'csv') {
+      data = exportEntriesAsCsv();
+      mimeType = 'text/csv';
+      filename = `notbought-data-${dateStr}.csv`;
+    } else {
+      data = exportEntriesAsJson();
+      mimeType = 'application/json';
+      filename = `notbought-data-${dateStr}.json`;
+    }
+
+    const blob = new Blob([data], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `notbought-data-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success('Data exported');
+    toast.success(`Data exported as ${exportFormat.toUpperCase()}`);
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -494,11 +510,27 @@ export default function Settings() {
             </div>
           </CardHeader>
           <CardContent className="px-4 pb-4 space-y-3">
-            <Button variant="outline" onClick={handleExport} className="w-full">
-              <Download className="h-4 w-4 mr-2" />
-              Export Data as JSON
-            </Button>
+            {/* Export */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Label className="text-sm">Export Format</Label>
+                <Select value={exportFormat} onValueChange={(v) => setExportFormat(v as 'csv' | 'json')}>
+                  <SelectTrigger className="h-8 w-24 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="csv">CSV</SelectItem>
+                    <SelectItem value="json">JSON</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button variant="outline" onClick={handleExport} className="w-full">
+                <Download className="h-4 w-4 mr-2" />
+                Export Data
+              </Button>
+            </div>
 
+            {/* Import */}
             <input
               ref={fileInputRef}
               type="file"
@@ -510,6 +542,27 @@ export default function Settings() {
               <Upload className="h-4 w-4 mr-2" />
               Import Data from JSON
             </Button>
+            <button
+              onClick={() => setShowImportHelp(!showImportHelp)}
+              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {showImportHelp ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+              What format should my import file be?
+            </button>
+            {showImportHelp && (
+              <div className="text-xs text-muted-foreground bg-muted/30 rounded-lg p-3 space-y-2">
+                <p>Import accepts a <strong className="text-foreground">JSON file</strong> containing an array of entries.</p>
+                <p><strong className="text-foreground">Required fields:</strong></p>
+                <ul className="list-disc list-inside space-y-0.5 pl-1">
+                  <li><code className="text-[11px] bg-muted px-1 rounded">id</code> — unique string</li>
+                  <li><code className="text-[11px] bg-muted px-1 rounded">amount</code> — number (e.g. 9.99)</li>
+                  <li><code className="text-[11px] bg-muted px-1 rounded">createdAt</code> — ISO date string (e.g. "2025-01-15T10:30:00.000Z")</li>
+                </ul>
+                <p><strong className="text-foreground">Optional fields:</strong> <code className="text-[11px] bg-muted px-1 rounded">note</code>, <code className="text-[11px] bg-muted px-1 rounded">category</code>, <code className="text-[11px] bg-muted px-1 rounded">productName</code>, <code className="text-[11px] bg-muted px-1 rounded">productUrl</code>, <code className="text-[11px] bg-muted px-1 rounded">imageUrl</code></p>
+                <p><strong className="text-foreground">Valid categories:</strong> Food & Drinks, Shopping, Entertainment, Tech, Clothing, Travel, Subscriptions, Other</p>
+                <p className="text-muted-foreground/80 italic">Tip: Export your data first and use it as a template.</p>
+              </div>
+            )}
 
             <AlertDialog>
               <AlertDialogTrigger asChild>
