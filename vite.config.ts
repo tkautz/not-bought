@@ -27,7 +27,7 @@ export default defineConfig(() => ({
         short_name: "NotBought",
         description: "Track what you didn't buy and watch your savings grow",
         theme_color: "#238C6E",
-        background_color: "#f5f9f7",
+        background_color: "#ecf4ef",
         display: "standalone",
         orientation: "portrait",
         start_url: "/",

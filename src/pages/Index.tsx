@@ -222,7 +222,7 @@ const Index = () => {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="text-3xl font-bold text-primary tracking-tight leading-none">
-                Not<span className="text-accent">B</span><span className="text-accent">o</span>ugh<span className="text-accent">t</span>
+                Not<span className="text-accent">Bo</span>ugh<span className="text-accent">t</span>
               </h1>
             </div>
             <p className="text-sm text-muted-foreground mt-1">
