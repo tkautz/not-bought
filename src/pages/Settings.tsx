@@ -21,6 +21,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { ArrowLeft, Download, Trash2, Moon, TrendingUp, Target, Globe, Shield, Info, Bell, Repeat, Trophy, Plus, X, Clock } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import RobotPiggyIcon from '@/components/RobotPiggyIcon';
@@ -160,7 +161,7 @@ export default function Settings() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-md mx-auto px-4 py-6 space-y-5 pb-24">
+      <div className="max-w-md sm:max-w-xl mx-auto px-4 sm:px-6 py-6 space-y-5 pb-24">
         <header className="flex items-center gap-3 pt-2 pb-1">
           <Button variant="ghost" size="icon" onClick={() => navigate('/')} className="shrink-0">
             <ArrowLeft className="h-5 w-5" />
@@ -232,7 +233,19 @@ export default function Settings() {
           <CardContent className="px-4 pb-4 space-y-5">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label className="text-sm">Annual Return Rate</Label>
+                <div className="flex items-center gap-1.5">
+                  <Label className="text-sm">Annual Return Rate</Label>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                      </TooltipTrigger>
+                      <TooltipContent side="right" className="max-w-56">
+                        <p>The average yearly growth rate assumed for your invested savings. A common estimate is 7% (historical stock market average).</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
                 <span className="text-sm font-semibold text-primary">
                   {Math.round(settings.annualReturnRate * 100)}%
                 </span>
@@ -251,7 +264,19 @@ export default function Settings() {
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label className="text-sm">Inflation Rate</Label>
+                <div className="flex items-center gap-1.5">
+                  <Label className="text-sm">Inflation Rate</Label>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                      </TooltipTrigger>
+                      <TooltipContent side="right" className="max-w-56">
+                        <p>The assumed rate at which prices rise each year. Used to show the real (inflation-adjusted) value of your savings over time.</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
                 <span className="text-sm font-semibold text-accent">
                   {Math.round(settings.inflationRate * 100)}%
                 </span>
@@ -545,7 +570,7 @@ export default function Settings() {
         {/* Save Button */}
         {hasChanges && (
           <div className="fixed bottom-20 left-0 right-0 px-4">
-            <div className="max-w-md mx-auto">
+            <div className="max-w-md sm:max-w-xl mx-auto">
               <Button onClick={handleSave} className="w-full h-12 text-base font-semibold shadow-lg">
                 Save Settings
               </Button>

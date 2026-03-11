@@ -216,7 +216,7 @@ const Index = () => {
         />
       )}
 
-      <div className="max-w-md mx-auto px-4 py-6 space-y-5 pb-20">
+      <div className="max-w-md sm:max-w-xl mx-auto px-4 sm:px-6 py-6 space-y-5 pb-20">
         <header className="flex items-center gap-4 pt-2 pb-1">
           <RobotPiggyIcon ref={piggyRef} className="shrink-0" />
           <div className="flex-1 min-w-0">

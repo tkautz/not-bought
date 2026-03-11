@@ -15,7 +15,7 @@ export default function BottomNav() {
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/80 backdrop-blur-md border-t border-border/50">
-      <div className="max-w-md mx-auto flex items-center justify-around h-14">
+      <div className="max-w-md sm:max-w-xl mx-auto flex items-center justify-around h-14">
         {tabs.map(({ path, label, icon: Icon }) => {
           const active = location.pathname === path;
           return (
@@ -25,12 +25,12 @@ export default function BottomNav() {
               className={cn(
                 'flex flex-col items-center justify-center gap-0.5 px-4 py-1.5 rounded-lg transition-all duration-200',
                 active
-                  ? 'text-primary bg-primary/10'
+                  ? 'text-primary bg-primary/20'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <Icon className="h-5 w-5" />
-              <span className="text-[10px] font-medium">{label}</span>
+              <Icon className={cn('h-5 w-5', active && 'stroke-[2.5px]')} />
+              <span className={cn('text-[10px]', active ? 'font-semibold' : 'font-medium')}>{label}</span>
             </button>
           );
         })}
