@@ -14,6 +14,8 @@ import EditEntryDialog from '@/components/EditEntryDialog';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { formatCurrencyCompact } from '@/lib/currency';
+import { getSettings } from '@/lib/storage';
+import { formatWorkHours } from '@/lib/savings';
 
 function fmt(n: number) {
   return formatCurrencyCompact(n);
@@ -52,6 +54,8 @@ export default function Collection() {
   const [editingEntry, setEditingEntry] = useState<SavingsEntry | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [sharingEntry, setSharingEntry] = useState<SavingsEntry | null>(null);
+
+  const hourlyWage = useMemo(() => getSettings().hourlyWage || 0, []);
 
   const biggestWins = useMemo(() => {
     if (entries.length < 3) return [];
@@ -274,6 +278,9 @@ export default function Collection() {
                       {entry.productName || entry.note || 'Unknown product'}
                     </p>
                     <p className="text-lg font-bold text-primary tracking-tight">{fmt(entry.amount)}</p>
+                    {hourlyWage > 0 && (
+                      <p className="text-[10px] text-muted-foreground">{formatWorkHours(entry.amount / hourlyWage)} of work</p>
+                    )}
                     <div className="flex items-center gap-2">
                       {entry.category && (
                         <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${CATEGORY_COLORS[entry.category] || CATEGORY_COLORS['Other']}`}>
