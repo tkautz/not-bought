@@ -415,6 +415,60 @@ describe('scrapeProduct – retailer detection', () => {
   });
 });
 
+describe('scrapeProduct – non-Amazon blocked page detection', () => {
+  it('returns null for Walmart "Robot or human?" page', async () => {
+    const html = `<!DOCTYPE html><html><head><title>Robot or human?</title></head><body>
+      <h1>Robot or human?</h1>
+      <p>Please complete the security check to continue.</p>
+      ${'x'.repeat(1200)}</body></html>`;
+    mockFetchWith(html);
+    const result = await scrapeProduct('https://www.walmart.com/ip/604342441');
+    expect(result).toBeNull();
+  }, 15000);
+
+  it('returns null for Sam\'s Club anti-bot page', async () => {
+    const html = `<!DOCTYPE html><html><head><title>Sam's Club</title></head><body>
+      <p>Let us know you're not a robot</p>
+      <div class="captcha-container"></div>
+      ${'x'.repeat(1200)}</body></html>`;
+    mockFetchWith(html);
+    const result = await scrapeProduct('https://www.samsclub.com/p/product/prod123');
+    expect(result).toBeNull();
+  }, 15000);
+
+  it('returns null for Cloudflare challenge page', async () => {
+    const html = `<!DOCTYPE html><html><head><title>Just a moment...</title></head><body>
+      <div id="cf-browser-verification" class="cf-im-under-attack"></div>
+      ${'x'.repeat(1200)}</body></html>`;
+    mockFetchWith(html);
+    const result = await scrapeProduct('https://www.nike.com/t/air-force-1');
+    expect(result).toBeNull();
+  }, 15000);
+
+  it('returns null for PerimeterX challenge page', async () => {
+    const html = `<!DOCTYPE html><html><head><title>Access Denied</title></head><body>
+      <div id="px-captcha"></div>
+      ${'x'.repeat(1200)}</body></html>`;
+    mockFetchWith(html);
+    const result = await scrapeProduct('https://www.nordstrom.com/s/product/123');
+    expect(result).toBeNull();
+  }, 15000);
+
+  it('does NOT reject legitimate product page containing "robot" in name', async () => {
+    const html = `<!DOCTYPE html><html><head>
+      <title>iRobot Roomba 694 Robot Vacuum - Best Deal</title>
+      <meta property="og:title" content="iRobot Roomba 694 Robot Vacuum" />
+      <meta property="og:image" content="https://example.com/roomba.jpg" />
+    </head><body>
+      <p>Price: $274.00</p>
+      ${'x'.repeat(1200)}</body></html>`;
+    mockFetchWith(html);
+    const result = await scrapeProduct('https://www.bestbuy.com/site/irobot-roomba/123.p');
+    expect(result).not.toBeNull();
+    expect(result?.title).toBe('iRobot Roomba 694 Robot Vacuum');
+  });
+});
+
 describe('scrapeProduct – error handling', () => {
   it('returns null when fetch fails', async () => {
     mockFetchFail();

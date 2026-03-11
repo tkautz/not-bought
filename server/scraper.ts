@@ -1,4 +1,4 @@
-import { parseProductFromHtml, ParsedProduct } from './retailer-adapters.js';
+import { parseProductFromHtml, ParsedProduct, isBlockedPage } from './retailer-adapters.js';
 
 export type { ParsedProduct };
 
@@ -20,10 +20,10 @@ export function toProductData(p: ParsedProduct): ProductData {
 
 // Rotate User-Agent strings to reduce bot detection
 const USER_AGENTS = [
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0',
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15',
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36',
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36',
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:136.0) Gecko/20100101 Firefox/136.0',
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Safari/605.1.15',
 ];
 
 function getRandomUserAgent(): string {
@@ -68,7 +68,7 @@ async function fetchPage(url: string): Promise<string | null> {
 async function fetchPageWithRetry(url: string, maxRetries = 2): Promise<string | null> {
   for (let i = 0; i <= maxRetries; i++) {
     const html = await fetchPage(url);
-    if (html && html.length > 1000 && !html.includes('Robot Check') && !html.includes('api-services-support@amazon.com')) {
+    if (html && html.length > 1000 && !isBlockedPage(html)) {
       return html;
     }
     if (i < maxRetries) {

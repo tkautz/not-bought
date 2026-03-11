@@ -116,8 +116,34 @@ describe('PLACEHOLDER_NAMES', () => {
     expect(PLACEHOLDER_NAMES.has('Unknown product')).toBe(true);
   });
 
+  it('contains retailer names for blocked-page detection', () => {
+    expect(PLACEHOLDER_NAMES.has('Walmart')).toBe(true);
+    expect(PLACEHOLDER_NAMES.has("Sam's Club")).toBe(true);
+    expect(PLACEHOLDER_NAMES.has('Costco')).toBe(true);
+    expect(PLACEHOLDER_NAMES.has('Home Depot')).toBe(true);
+    expect(PLACEHOLDER_NAMES.has('The Home Depot')).toBe(true);
+    expect(PLACEHOLDER_NAMES.has("Lowe's")).toBe(true);
+    expect(PLACEHOLDER_NAMES.has("Macy's")).toBe(true);
+    expect(PLACEHOLDER_NAMES.has('Nike')).toBe(true);
+    expect(PLACEHOLDER_NAMES.has('Sephora')).toBe(true);
+    expect(PLACEHOLDER_NAMES.has('Ulta')).toBe(true);
+    expect(PLACEHOLDER_NAMES.has('Nordstrom')).toBe(true);
+    expect(PLACEHOLDER_NAMES.has('Wayfair')).toBe(true);
+    expect(PLACEHOLDER_NAMES.has('Chewy')).toBe(true);
+    expect(PLACEHOLDER_NAMES.has('Etsy')).toBe(true);
+  });
+
+  it('contains anti-bot page titles', () => {
+    expect(PLACEHOLDER_NAMES.has('Robot or human?')).toBe(true);
+    expect(PLACEHOLDER_NAMES.has('Access Denied')).toBe(true);
+    expect(PLACEHOLDER_NAMES.has('Pardon Our Interruption')).toBe(true);
+    expect(PLACEHOLDER_NAMES.has('Just a moment...')).toBe(true);
+  });
+
   it('does not contain real product names', () => {
     expect(PLACEHOLDER_NAMES.has('Sennheiser IE 40 PRO')).toBe(false);
+    expect(PLACEHOLDER_NAMES.has('iRobot Roomba 694 Robot Vacuum')).toBe(false);
+    expect(PLACEHOLDER_NAMES.has('Nike Air Force 1')).toBe(false);
   });
 });
 

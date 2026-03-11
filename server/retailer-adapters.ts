@@ -154,7 +154,34 @@ export function extractJsonLd(html: string): Partial<ParsedProduct> {
 }
 
 // Titles that indicate a bot-detection or error page rather than a real product
-const BLOCKED_PAGE_TITLES = /^(robot check|amazon captcha|sorry!|access denied|page not found|403 forbidden)$/i;
+const BLOCKED_PAGE_TITLES = /^(robot check|amazon captcha|sorry!|access denied|page not found|403 forbidden|robot or human\??|pardon our interruption|attention required|just a moment\.{0,3}|security check|verify you are human)$/i;
+
+// Body-level indicators of anti-bot / challenge pages
+const BLOCKED_PAGE_INDICATORS: string[] = [
+  'Robot or human?',
+  'Robot Check',
+  'Let us know you\'re not a robot',
+  'Are you a robot?',
+  'Are you human?',
+  'Please verify you are a human',
+  'Pardon Our Interruption',
+  'cf-browser-verification',
+  'px-captcha',
+  'distil_r_blocked',
+  'api-services-support@amazon.com',
+];
+
+/** Detect whether fetched HTML is an anti-bot / challenge page rather than product content. */
+export function isBlockedPage(html: string): boolean {
+  // Check body-level indicators
+  for (const indicator of BLOCKED_PAGE_INDICATORS) {
+    if (html.includes(indicator)) return true;
+  }
+  // Check <title> tag against known blocked-page titles
+  const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+  if (titleMatch && BLOCKED_PAGE_TITLES.test(titleMatch[1].trim())) return true;
+  return false;
+}
 
 /** Extract Open Graph and twitter card meta fields. */
 export function extractOpenGraph(html: string): Partial<ParsedProduct> {
@@ -1054,8 +1081,10 @@ export function parseProductFromHtml(html: string, url: string): ParsedProduct {
   const heuristicPrice = extractPriceFromPatterns(html, [/\$\s*([\d,]+\.\d{2})/]);
 
   // Merge: prefer JSON-LD > OG > retailer-specific > heuristics
-  const title =
+  const rawTitle =
     jsonLd.title || og.title || specific.title || heuristicTitle || 'Product';
+  // Safety net: discard titles that look like anti-bot page titles
+  const title = BLOCKED_PAGE_TITLES.test(rawTitle.trim()) ? 'Product' : rawTitle;
   const price = jsonLd.price ?? og.price ?? specific.price ?? heuristicPrice ?? null;
   const image = jsonLd.image || og.image || specific.image || null;
   const currency = jsonLd.currency || og.currency || specific.currency || 'USD';

@@ -18,6 +18,7 @@ import {
   parseProductFromHtml,
   ParsedProduct,
   detectRetailer,
+  isBlockedPage,
 } from '../../server/retailer-adapters.js';
 
 // --------------- Types ---------------
@@ -288,9 +289,9 @@ async function resolveAcoUrl(shortUrl: string): Promise<string> {
 // --------------- Generic HTML fetch ---------------
 
 const USER_AGENTS = [
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0',
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36',
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36',
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:136.0) Gecko/20100101 Firefox/136.0',
 ];
 
 async function fetchHtml(url: string, timeoutMs = 10_000): Promise<string | null> {
@@ -308,8 +309,8 @@ async function fetchHtml(url: string, timeoutMs = 10_000): Promise<string | null
     });
     if (!res.ok) return null;
     const text = await res.text();
-    // Reject bot-detection pages (same pattern as server/scraper.ts fetchPageWithRetry)
-    if (text.includes('Robot Check') || text.includes('api-services-support@amazon.com')) return null;
+    // Reject bot-detection / challenge pages (shared detection with server/scraper.ts)
+    if (isBlockedPage(text)) return null;
     return text;
   } catch {
     return null;
@@ -584,7 +585,7 @@ export const handler = async (event: {
           availability: null,
           salePrice: null,
           originalPrice: null,
-        });
+        }, 'UPSTREAM_BLOCKED');
       } else {
         const parsed = parseProductFromHtml(html, resolvedUrl);
         result = toProductResult(parsed);
