@@ -115,7 +115,7 @@ export default function Collection() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-md mx-auto px-4 py-6 space-y-5 pb-24">
+      <div className="max-w-md sm:max-w-xl mx-auto px-4 sm:px-6 py-6 space-y-5 pb-24">
         <header className="flex items-center gap-3 pt-2 pb-3 border-b border-border/30">
           <Button variant="ghost" size="icon" onClick={() => navigate('/')} className="shrink-0">
             <ArrowLeft className="h-5 w-5" />
@@ -182,11 +182,11 @@ export default function Collection() {
         {entries.length === 0 ? (
           <Card className="card-elevated border-border/50">
             <CardContent className="pt-8 pb-8 flex flex-col items-center text-center gap-4">
-              <RobotPiggyIcon className="h-16 w-16 opacity-60" />
+              <RobotPiggyIcon className="h-16 w-16 opacity-85" />
               <div>
-                <p className="font-semibold text-foreground">Nothing here yet!</p>
+                <p className="font-heading font-semibold text-lg text-foreground">Nothing here yet!</p>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Start tracking what you didn't buy and build your collection of wins.
+                  Every impulse you resist is a win worth remembering. Log your first one.
                 </p>
               </div>
               <Button onClick={() => navigate('/')} className="gradient-primary">
@@ -217,6 +217,16 @@ export default function Collection() {
                         <span className="text-3xl" role="img" aria-label={entry.note || entry.category || 'item'}>
                           {entry.emoji || CATEGORY_ICONS[entry.category || 'Other'] || CATEGORY_ICONS['Other']}
                         </span>
+                      )}
+                      {entry.productUrl && (
+                        <a
+                          href={entry.productUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="absolute top-2 right-2 h-7 w-7 rounded-full bg-card/80 backdrop-blur-sm flex items-center justify-center hover:bg-card transition-colors border border-border/50"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
+                        </a>
                       )}
                     </div>
                     <CardContent className="p-2">

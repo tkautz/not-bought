@@ -149,6 +149,9 @@ const PLACEHOLDER_NAMES = new Set([
   'eBay',
   'Target',
   'Best Buy',
+  'Robot Check',
+  'Amazon CAPTCHA',
+  'Sorry!',
 ]);
 
 export { PLACEHOLDER_NAMES };
