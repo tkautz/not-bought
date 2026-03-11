@@ -307,7 +307,10 @@ async function fetchHtml(url: string, timeoutMs = 10_000): Promise<string | null
       redirect: 'follow',
     });
     if (!res.ok) return null;
-    return await res.text();
+    const text = await res.text();
+    // Reject bot-detection pages (same pattern as server/scraper.ts fetchPageWithRetry)
+    if (text.includes('Robot Check') || text.includes('api-services-support@amazon.com')) return null;
+    return text;
   } catch {
     return null;
   } finally {
