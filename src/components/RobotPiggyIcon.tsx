@@ -9,9 +9,9 @@ interface RobotPiggyIconProps {
 const RobotPiggyIcon = React.forwardRef<HTMLDivElement, RobotPiggyIconProps>(
   ({ className, size = 'md' }, ref) => {
     const sizeClasses = {
-      sm: 'h-10 w-10 rounded-xl',
-      md: 'h-14 w-14 rounded-[1.25rem]',
-      lg: 'h-20 w-20 rounded-2xl',
+      sm: 'h-10 w-10',
+      md: 'h-14 w-14',
+      lg: 'h-20 w-20',
     };
 
     return (
