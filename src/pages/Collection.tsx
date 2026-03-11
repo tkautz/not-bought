@@ -218,6 +218,16 @@ export default function Collection() {
                           {entry.emoji || CATEGORY_ICONS[entry.category || 'Other'] || CATEGORY_ICONS['Other']}
                         </span>
                       )}
+                      {entry.productUrl && (
+                        <a
+                          href={entry.productUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="absolute top-2 right-2 h-7 w-7 rounded-full bg-card/80 backdrop-blur-sm flex items-center justify-center hover:bg-card transition-colors border border-border/50"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
+                        </a>
+                      )}
                     </div>
                     <CardContent className="p-2">
                       <p className="text-xs font-medium text-foreground line-clamp-1">

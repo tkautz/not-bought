@@ -153,11 +153,14 @@ export function extractJsonLd(html: string): Partial<ParsedProduct> {
   return {};
 }
 
+// Titles that indicate a bot-detection or error page rather than a real product
+const BLOCKED_PAGE_TITLES = /^(robot check|amazon captcha|sorry!|access denied|page not found|403 forbidden)$/i;
+
 /** Extract Open Graph and twitter card meta fields. */
 export function extractOpenGraph(html: string): Partial<ParsedProduct> {
   const result: Partial<ParsedProduct> = {};
   const title = extractMetaContent(html, 'og:title') || extractMetaContent(html, 'twitter:title');
-  if (title) result.title = title;
+  if (title && !BLOCKED_PAGE_TITLES.test(title.trim())) result.title = title;
 
   const image = extractMetaContent(html, 'og:image') || extractMetaContent(html, 'twitter:image');
   if (image) result.image = image;
