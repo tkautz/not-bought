@@ -17,7 +17,7 @@ async function generateIcons() {
   for (const size of sizes) {
     const outPath = join(root, 'public', 'icons', `icon-${size}.png`);
     await sharp(svgBuffer)
-      .resize(size, size)
+      .resize(size, size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
       .png()
       .toFile(outPath);
     console.log(`Generated ${outPath}`);
@@ -29,7 +29,7 @@ async function generateIcons() {
     const padding = Math.round((size - innerSize) / 2);
 
     const resized = await sharp(svgBuffer)
-      .resize(innerSize, innerSize)
+      .resize(innerSize, innerSize, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
       .png()
       .toBuffer();
 
@@ -49,14 +49,14 @@ async function generateIcons() {
 
   // Favicon (ICO = just a 48x48 PNG renamed, browsers accept PNG favicons)
   await sharp(svgBuffer)
-    .resize(48, 48)
+    .resize(48, 48, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .png()
     .toFile(join(root, 'public', 'favicon.ico'));
   console.log('Generated favicon.ico');
 
   // Full logo
   await sharp(svgBuffer)
-    .resize(512, 512)
+    .resize(512, 512, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .png()
     .toFile(join(root, 'public', 'logo.png'));
   console.log('Generated logo.png');
