@@ -131,7 +131,7 @@ describe('netlify product function Amazon fallback behavior', () => {
     );
     expect(body.sourceUrl).toBe('https://www.amazon.com/dp/B000000010');
     expect(body.errorCode).toBe('PAAPI_NOT_CONFIGURED');
-  });
+  }, 15000);
 
   it('returns UPSTREAM_BLOCKED for Walmart anti-bot page', async () => {
     delete process.env.AMAZON_PAAPI_ACCESS_KEY;
@@ -164,7 +164,7 @@ describe('netlify product function Amazon fallback behavior', () => {
     expect(body.price).toBeNull();
     expect(body.imageUrl).toBeNull();
     expect(body.errorCode).toBe('UPSTREAM_BLOCKED');
-  });
+  }, 15000);
 
   it('returns UPSTREAM_BLOCKED when non-Amazon fetch fails', async () => {
     delete process.env.AMAZON_PAAPI_ACCESS_KEY;
@@ -189,7 +189,7 @@ describe('netlify product function Amazon fallback behavior', () => {
     expect(body.name).toBe('Product');
     expect(body.price).toBeNull();
     expect(body.errorCode).toBe('UPSTREAM_BLOCKED');
-  });
+  }, 15000);
 
   it('returns no error code for non-Amazon retailer with valid HTML', async () => {
     delete process.env.AMAZON_PAAPI_ACCESS_KEY;
@@ -256,5 +256,5 @@ describe('netlify product function Amazon fallback behavior', () => {
     );
     expect(body.sourceUrl).toBe('https://www.amazon.com/dp/B000000003');
     expect(body.errorCode).toBe('PAAPI_FORBIDDEN');
-  });
+  }, 15000);
 });

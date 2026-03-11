@@ -78,6 +78,56 @@ async function fetchPageWithRetry(url: string, maxRetries = 2): Promise<string |
   return null;
 }
 
+// --------------- Headless browser fallback (dev server) ---------------
+
+async function fetchWithBrowser(url: string, timeoutMs = 15_000): Promise<string | null> {
+  try {
+    // In dev, try full puppeteer first, then puppeteer-core with system Chrome
+    let browser;
+    try {
+      const puppeteer = await import('puppeteer');
+      browser = await puppeteer.default.launch({
+        headless: 'shell',
+        args: ['--no-sandbox', '--disable-setuid-sandbox'],
+      });
+    } catch {
+      // Full puppeteer not available — try puppeteer-core with system Chrome
+      const puppeteer = await import('puppeteer-core');
+      const executablePath = process.env.CHROME_PATH || '/usr/bin/google-chrome-stable';
+      browser = await puppeteer.default.launch({
+        headless: 'shell',
+        executablePath,
+        args: ['--no-sandbox', '--disable-setuid-sandbox'],
+      });
+    }
+
+    const page = await browser.newPage();
+    try {
+      await page.setUserAgent(getRandomUserAgent());
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
+
+      // Wait briefly for JS to render product structured data
+      await page.waitForFunction(
+        () => {
+          const jsonLd = document.querySelector('script[type="application/ld+json"]');
+          const ogTitle = document.querySelector('meta[property="og:title"]');
+          return !!(jsonLd || ogTitle);
+        },
+        { timeout: 3000 }
+      ).catch(() => {});
+
+      const html = await page.content();
+      if (isBlockedPage(html)) return null;
+      return html.length > 500 ? html : null;
+    } finally {
+      await page.close().catch(() => {});
+      await browser.close().catch(() => {});
+    }
+  } catch {
+    return null;
+  }
+}
+
 // --------------- ASIN helpers (kept for server/index.ts and tests) ---------------
 
 export function extractAsin(url: string): string | null {
@@ -115,7 +165,11 @@ export function isWalmartUrl(url: string): boolean {
 // --------------- Main entry point ---------------
 
 export async function scrapeProduct(url: string): Promise<ParsedProduct | null> {
-  const html = await fetchPageWithRetry(url);
+  let html = await fetchPageWithRetry(url);
+  // Fallback: try headless browser if plain fetch failed or was blocked
+  if (!html) {
+    html = await fetchWithBrowser(url);
+  }
   if (!html) return null;
   return parseProductFromHtml(html, url);
 }

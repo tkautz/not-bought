@@ -3,6 +3,14 @@
   publish   = "dist"
   functions = "netlify/functions"
 
+[functions]
+  node_bundler = "esbuild"
+  external_node_modules = ["@sparticuz/chromium"]
+
+[functions.product]
+  # Allow extra time for headless browser fallback (26s on paid plans, 10s on free)
+  timeout = 26
+
 [[redirects]]
   from   = "/api/product"
   to     = "/.netlify/functions/product"

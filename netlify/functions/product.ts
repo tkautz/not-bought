@@ -319,6 +319,51 @@ async function fetchHtml(url: string, timeoutMs = 10_000): Promise<string | null
   }
 }
 
+// --------------- Headless browser fallback ---------------
+
+type BrowserType = Awaited<ReturnType<typeof import('puppeteer-core').launch>>;
+let browserInstance: BrowserType | null = null;
+
+async function fetchHtmlWithBrowser(url: string, timeoutMs = 8_000): Promise<string | null> {
+  try {
+    const chromium = await import('@sparticuz/chromium');
+    const puppeteer = await import('puppeteer-core');
+
+    if (!browserInstance || !browserInstance.connected) {
+      browserInstance = await puppeteer.default.launch({
+        args: chromium.default.args,
+        defaultViewport: chromium.default.defaultViewport,
+        executablePath: await chromium.default.executablePath(),
+        headless: 'shell',
+      });
+    }
+
+    const page = await browserInstance.newPage();
+    try {
+      await page.setUserAgent(USER_AGENTS[Math.floor(Math.random() * USER_AGENTS.length)]);
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
+
+      // Wait briefly for JS to render product structured data
+      await page.waitForFunction(
+        () => {
+          const jsonLd = document.querySelector('script[type="application/ld+json"]');
+          const ogTitle = document.querySelector('meta[property="og:title"]');
+          return !!(jsonLd || ogTitle);
+        },
+        { timeout: 3000 }
+      ).catch(() => {}); // OK if neither appears — we'll parse whatever we have
+
+      const html = await page.content();
+      if (isBlockedPage(html)) return null;
+      return html.length > 500 ? html : null;
+    } finally {
+      await page.close().catch(() => {});
+    }
+  } catch {
+    return null;
+  }
+}
+
 // --------------- Helpers (local, for Amazon HTML fallback) ---------------
 
 function parsePriceNumber(value: string | null | undefined): number | null {
@@ -391,7 +436,10 @@ async function fetchAmazonProductHtml(
   asin: string
 ): Promise<{ name: string; price: number | null; imageUrl: string | null } | null> {
   try {
-    const html = await fetchHtml(url);
+    let html = await fetchHtml(url);
+    if (!html) {
+      html = await fetchHtmlWithBrowser(url);
+    }
     if (!html) return null;
     return parseAmazonHtmlProduct(html, asin);
   } catch {
@@ -572,7 +620,11 @@ export const handler = async (event: {
       }
     } else {
       // --- All other retailers (including Walmart, eBay, Target, etc.) ---
-      const html = await fetchHtml(resolvedUrl);
+      let html = await fetchHtml(resolvedUrl);
+      // Fallback: try headless browser if plain fetch failed or was blocked
+      if (!html) {
+        html = await fetchHtmlWithBrowser(resolvedUrl);
+      }
       if (!html) {
         const adapter = detectRetailer(resolvedUrl);
         result = toProductResult({
