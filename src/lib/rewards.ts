@@ -63,7 +63,7 @@ export function getRewardMessage(amount: number): string {
   }
 
   // Add work-hour messages if wage is set
-  const wage = (settings as Record<string, unknown>).hourlyWage as number | undefined;
+  const wage = settings.hourlyWage;
   if (wage && wage > 0) {
     for (const fn of WORK_HOURS) {
       pool.push(fn(amount, wage));
