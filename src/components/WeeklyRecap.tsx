@@ -1,7 +1,8 @@
 import { SavingsEntry } from '@/lib/types';
 import { getLastWeekRecap, isRecapDismissed, dismissRecap } from '@/lib/recap';
 import { getTierProgress } from '@/lib/saver-tiers';
-import { totalSaved } from '@/lib/savings';
+import { totalSaved, workHoursSavedSince, formatWorkHours } from '@/lib/savings';
+import { getSettings } from '@/lib/storage';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { X, TrendingUp, Trophy, Sparkles } from 'lucide-react';
@@ -21,6 +22,10 @@ export default function WeeklyRecap({ entries, onShare }: Props) {
 
   const total = totalSaved(entries);
   const { tier, nextTier, progressPercent } = getTierProgress(total);
+  const settings = getSettings();
+  const weeklyWorkHours = settings.hourlyWage && settings.hourlyWage > 0
+    ? workHoursSavedSince(entries, 7, settings.hourlyWage)
+    : null;
 
   const handleDismiss = () => {
     dismissRecap();
@@ -51,6 +56,9 @@ export default function WeeklyRecap({ entries, onShare }: Props) {
             </div>
             <p className="text-xl font-bold text-foreground">{formatCurrencyCompact(recap.totalSaved)}</p>
             <p className="text-[10px] text-muted-foreground">{recap.itemCount} item{recap.itemCount !== 1 ? 's' : ''} resisted</p>
+            {weeklyWorkHours !== null && weeklyWorkHours > 0 && (
+              <p className="text-[10px] text-muted-foreground">{formatWorkHours(weeklyWorkHours)} of work saved</p>
+            )}
           </div>
 
           {recap.biggestWin && (

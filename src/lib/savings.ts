@@ -152,6 +152,24 @@ export function lumpSumGrowth(
   };
 }
 
+export function totalWorkHoursSaved(entries: SavingsEntry[], hourlyWage: number): number {
+  if (!hourlyWage || hourlyWage <= 0) return 0;
+  return totalSaved(entries) / hourlyWage;
+}
+
+export function workHoursSavedSince(entries: SavingsEntry[], days: number, hourlyWage: number): number {
+  if (!hourlyWage || hourlyWage <= 0) return 0;
+  return savedSince(entries, days) / hourlyWage;
+}
+
+export function formatWorkHours(hours: number): string {
+  if (hours < 1) {
+    const mins = Math.round(hours * 60);
+    return mins <= 0 ? '0 min' : `${mins} min`;
+  }
+  return `${hours.toFixed(1)} hrs`;
+}
+
 export function milestoneMessage(total: number): string | null {
   const milestones = [10, 50, 100, 250, 500, 1000, 2500, 5000, 10000];
   const reached = milestones.filter((m) => total >= m);

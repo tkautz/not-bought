@@ -1,8 +1,8 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { SavingsEntry } from '@/lib/types';
-import { totalSaved, savedSince, savedToday, currentStreak, lumpSumGrowth } from '@/lib/savings';
+import { totalSaved, savedSince, savedToday, currentStreak, lumpSumGrowth, totalWorkHoursSaved, formatWorkHours } from '@/lib/savings';
 import { getSettings } from '@/lib/storage';
-import { DollarSign, Calendar, TrendingUp, Flame, Clock, Wallet, Share2 } from 'lucide-react';
+import { DollarSign, Calendar, TrendingUp, Flame, Clock, Wallet, Share2, Briefcase } from 'lucide-react';
 import { formatCurrencyCompact } from '@/lib/currency';
 import { getTierProgress } from '@/lib/saver-tiers';
 import StreakCalendar from './StreakCalendar';
@@ -67,6 +67,27 @@ export default function SummaryCards({ entries, onShareStats }: Props) {
           </Card>
         );
       })}
+
+      {/* Work Hours Saved Card */}
+      {settings.hourlyWage && settings.hourlyWage > 0 && total > 0 && (() => {
+        const hours = totalWorkHoursSaved(entries, settings.hourlyWage!);
+        return (
+          <Card className="col-span-2 card-elevated card-hover border-primary/20 bg-gradient-to-r from-primary/5 to-accent/5">
+            <CardContent className="pt-4 pb-3 px-4">
+              <div className="flex items-center gap-1.5 text-muted-foreground mb-1.5">
+                <div className="flex items-center justify-center h-5 w-5 rounded-md bg-primary/15">
+                  <Briefcase className="h-3 w-3 text-primary" />
+                </div>
+                <span className="text-xs font-medium tracking-wide uppercase">Work Hours Saved</span>
+              </div>
+              <p className="text-2xl font-bold text-foreground tracking-tight">{formatWorkHours(hours)}</p>
+              <p className="text-[10px] text-muted-foreground">
+                Based on {fmt(settings.hourlyWage!)}/hr wage — that's {formatWorkHours(hours)} you didn't have to work
+              </p>
+            </CardContent>
+          </Card>
+        );
+      })()}
 
       {/* Tier Progress Card */}
       {total > 0 && (
