@@ -119,7 +119,9 @@ async function fetchProductFromApi(url: string): Promise<ProductInfo | null> {
 
     if (!res.ok) return null;
     const data = await res.json();
-    if (!data || (!data.title && !data.name && !data.price && !data.imageUrl && !data.image)) return null;
+    if (!data) return null;
+    const hasAnyData = data.title || data.name || data.price != null || data.imageUrl || data.image;
+    if (!hasAnyData) return null;
 
     return {
       // Prefer new field names, fall back to old ones for compatibility
@@ -146,12 +148,44 @@ const PLACEHOLDER_NAMES = new Set([
   'Product',
   'Unknown product',
   'Walmart Product',
+  // Retailer names (appear as <title> on blocked/empty pages)
   'eBay',
   'Target',
   'Best Buy',
+  'Walmart',
+  'Walmart.com',
+  "Sam's Club",
+  'Costco',
+  'Costco Wholesale',
+  'Home Depot',
+  'The Home Depot',
+  "Lowe's",
+  "Macy's",
+  'Nike',
+  'Nike.com',
+  'Sephora',
+  'Ulta',
+  'Ulta Beauty',
+  'Nordstrom',
+  'Wayfair',
+  'Chewy',
+  'Etsy',
+  'Shein',
+  'SHEIN',
+  'AliExpress',
+  "Kohl's",
+  'REI',
+  'REI Co-op',
+  // Anti-bot page titles
   'Robot Check',
   'Amazon CAPTCHA',
   'Sorry!',
+  'Robot or human?',
+  'Access Denied',
+  'Pardon Our Interruption',
+  'Just a moment...',
+  'Attention Required',
+  'Security Check',
 ]);
 
 export { PLACEHOLDER_NAMES };
