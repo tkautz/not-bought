@@ -9,16 +9,16 @@ interface RobotPiggyIconProps {
 const RobotPiggyIcon = React.forwardRef<HTMLDivElement, RobotPiggyIconProps>(
   ({ className, size = 'md' }, ref) => {
     const sizeClasses = {
-      sm: 'h-10 w-10 rounded-xl',
-      md: 'h-14 w-14 rounded-[1.25rem]',
-      lg: 'h-20 w-20 rounded-2xl',
+      sm: 'h-10 w-10',
+      md: 'h-14 w-14',
+      lg: 'h-20 w-20',
     };
 
     return (
       <div
         ref={ref}
         className={cn(
-          'relative flex items-center justify-center overflow-hidden shadow-sm transition-transform',
+          'relative flex items-center justify-center transition-transform',
           sizeClasses[size],
           className,
         )}
@@ -27,7 +27,7 @@ const RobotPiggyIcon = React.forwardRef<HTMLDivElement, RobotPiggyIconProps>(
         <img
           src="/logo.png"
           alt=""
-          className="h-[85%] w-[85%] object-contain"
+          className="h-full w-full object-contain"
           draggable={false}
         />
       </div>
