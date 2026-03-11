@@ -18,7 +18,7 @@ const RobotPiggyIcon = React.forwardRef<HTMLDivElement, RobotPiggyIconProps>(
       <div
         ref={ref}
         className={cn(
-          'relative flex items-center justify-center overflow-hidden shadow-sm transition-transform',
+          'relative flex items-center justify-center transition-transform',
           sizeClasses[size],
           className,
         )}
