@@ -27,7 +27,7 @@ const RobotPiggyIcon = React.forwardRef<HTMLDivElement, RobotPiggyIconProps>(
         <img
           src="/logo.png"
           alt=""
-          className="h-full w-full object-cover"
+          className="h-[85%] w-[85%] object-contain"
           draggable={false}
         />
       </div>
